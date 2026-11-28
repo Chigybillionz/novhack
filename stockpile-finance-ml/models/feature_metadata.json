@@ -1,0 +1,38 @@
+{
+  "model_type": "RandomForestClassifier",
+  "feature_names": [
+    "limit_bal",
+    "sex",
+    "education",
+    "marriage",
+    "age",
+    "pay_1",
+    "pay_2",
+    "pay_3",
+    "pay_4",
+    "pay_5",
+    "pay_6",
+    "bill_amt1",
+    "bill_amt2",
+    "bill_amt3",
+    "bill_amt4",
+    "bill_amt5",
+    "bill_amt6",
+    "pay_amt1",
+    "pay_amt2",
+    "pay_amt3",
+    "pay_amt4",
+    "pay_amt5",
+    "pay_amt6",
+    "utilization_rate",
+    "pay_to_bill_ratio",
+    "max_delay"
+  ],
+  "target": "default_payment_next_month",
+  "num_features": 26,
+  "test_metrics": {
+    "accuracy": 0.8461538461538461,
+    "f1": 0.5,
+    "roc_auc": 0.8
+  }
+}
