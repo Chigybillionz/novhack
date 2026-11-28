@@ -14,6 +14,7 @@ import DailyClosingInvoiceModal from "./DailyClosingInvoiceModal";
 import QuickActionsGrid from "./QuickActionsGrid";
 import PrimaryWalletCard from "./PrimaryWalletCard";
 import HomeServiceDrawer from "./HomeServiceDrawer";
+import SustainabilityCreditCard from "../SustainabilityCreditCard";
 import { getProducts } from "../../services/productService";
 
 export default function Homepage({
@@ -161,6 +162,14 @@ export default function Homepage({
             operatingExpenses={operatingExpenses}
           />
 
+          <SustainabilityCreditCard
+            balance={balance}
+            moneyIn={moneyIn}
+            moneyOut={moneyOut}
+            transactionsList={transactionsList}
+            onNavigate={onNavigate}
+          />
+
           <div className="mp-home-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
               <DailyProfitLossCard
@@ -203,6 +212,14 @@ export default function Homepage({
               netProfit={netProfit}
               salesRevenue={salesRevenue}
               netCashFlow={netCashFlow}
+              transactionsList={transactionsList}
+              onNavigate={onNavigate}
+            />
+
+            <SustainabilityCreditCard
+              balance={balance}
+              moneyIn={moneyIn}
+              moneyOut={moneyOut}
               transactionsList={transactionsList}
               onNavigate={onNavigate}
             />
