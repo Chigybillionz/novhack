@@ -21,6 +21,7 @@ import { getProducts } from "../../services/productService";
 export default function Homepage({
   onNavigate,
   businessName,
+  email,
   balance,
   moneyIn,
   moneyOut,
@@ -134,6 +135,8 @@ export default function Homepage({
         onClose={() => setShowPaymentModal(false)}
         currentBalance={balance}
         businessName={businessName}
+        email={email}
+        onNavigate={onNavigate}
         onPaymentSuccess={handlePaymentSuccess}
       />
 

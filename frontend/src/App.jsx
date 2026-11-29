@@ -416,6 +416,7 @@ function App() {
             <Homepage
               onNavigate={handleNavigate}
               businessName={businessName}
+              email={email}
               balance={balance}
               moneyIn={moneyIn}
               moneyOut={moneyOut}
