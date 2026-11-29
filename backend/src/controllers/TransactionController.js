@@ -1,5 +1,10 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 const Transaction = require('../models/Transaction');
 const Product = require('../models/Product');
+const WelcomeUser = require('../models/WelcomeUser');
+const Debtor = require('../models/Debtor');
+const Notification = require('../models/Notification');
 const { calculateFinancials, classifyTransaction } = require('../utils/financialEngine');
 
 // @desc    Get transactions for logged in user
@@ -112,8 +117,203 @@ const createTransaction = async (req, res) => {
   }
 };
 
+// @desc    Lookup another Stockpile merchant by email, business name, or tag
+// @route   GET /api/transactions/lookup-merchant
+// @access  Private / protectOrEmail
+const lookupMerchant = async (req, res) => {
+  try {
+    const { query } = req.query;
+    if (!query || String(query).trim().length < 2) {
+      return res.status(200).json([]);
+    }
+
+    const cleanQuery = String(query).trim().replace(/^@/, '');
+    const currentUserId = req.user?.id;
+
+    const merchants = await WelcomeUser.find({
+      _id: { $ne: currentUserId },
+      deletionStatus: { $ne: 'DELETED' },
+      $or: [
+        { email: new RegExp(cleanQuery, 'i') },
+        { businessName: new RegExp(cleanQuery, 'i') },
+        { location: new RegExp(cleanQuery, 'i') },
+      ],
+    })
+      .select('businessName email location businessType category profilePicture')
+      .limit(6)
+      .lean();
+
+    res.status(200).json(merchants);
+  } catch (error) {
+    console.error('Error looking up merchant:', error);
+    res.status(500).json({ message: 'Server error looking up merchant' });
+  }
+};
+
+// @desc    Transfer shop cash / repay another Stockpile merchant
+// @route   POST /api/transactions/transfer
+// @access  Private / protectOrEmail
+const transferToMerchant = async (req, res) => {
+  try {
+    const { recipientIdentifier, amount, category, description, pin } = req.body;
+    const numAmount = Number(amount);
+
+    if (!recipientIdentifier || !numAmount || numAmount <= 0) {
+      return res.status(400).json({ message: 'Recipient and a valid amount are required' });
+    }
+
+    // 1. Verify payer user
+    const payerUser = await WelcomeUser.findById(req.user.id);
+    if (!payerUser) {
+      return res.status(404).json({ message: 'Payer account not found' });
+    }
+
+    // 2. Verify Trade PIN if provided
+    if (pin && payerUser.tradePin) {
+      const isPinValid = await bcrypt.compare(String(pin), payerUser.tradePin);
+      if (!isPinValid) {
+        return res.status(401).json({ message: 'Incorrect Trade PIN' });
+      }
+    }
+
+    // 3. Find recipient user
+    const cleanIdentifier = String(recipientIdentifier).trim().replace(/^@/, '');
+    let recipientUser = null;
+
+    if (mongoose.Types.ObjectId.isValid(cleanIdentifier)) {
+      recipientUser = await WelcomeUser.findById(cleanIdentifier);
+    }
+    if (!recipientUser) {
+      recipientUser = await WelcomeUser.findOne({
+        deletionStatus: { $ne: 'DELETED' },
+        $or: [
+          { email: new RegExp(`^${cleanIdentifier}$`, 'i') },
+          { businessName: new RegExp(`^${cleanIdentifier}$`, 'i') },
+        ],
+      });
+    }
+
+    if (!recipientUser) {
+      return res.status(404).json({ message: 'Recipient merchant not found on Stockpile' });
+    }
+
+    if (recipientUser._id.toString() === payerUser._id.toString()) {
+      return res.status(400).json({ message: 'Cannot transfer funds to your own shop account' });
+    }
+
+    const payerName = payerUser.businessName || payerUser.email.split('@')[0];
+    const recipientName = recipientUser.businessName || recipientUser.email.split('@')[0];
+    const isRepayment = category === 'Credit Repayment' || category === 'INVENTORY_RESTOCK';
+
+    // 4. Record Payer Debit (Expense)
+    const payerTxDescription = `Transfer to ${recipientName}${description ? ` - ${description}` : ''}`;
+    const payerTx = await Transaction.create({
+      user: payerUser._id,
+      type: 'Expense',
+      amount: numAmount,
+      category: category === 'INVENTORY_RESTOCK' ? 'Supplier Restock / Inventory' : (category || 'Supplier Payment'),
+      description: payerTxDescription,
+      financialClass: category === 'INVENTORY_RESTOCK' ? 'INVENTORY_RESTOCK' : 'OPERATING_EXPENSE',
+      date: new Date(),
+    });
+
+    // 5. Record Recipient Credit (Income)
+    const recipientTxDescription = `Payment received from ${payerName}${description ? ` - ${description}` : ''}`;
+    const recipientTx = await Transaction.create({
+      user: recipientUser._id,
+      type: 'Income',
+      amount: numAmount,
+      category: isRepayment ? 'Credit Repayment' : 'Sales Revenue',
+      description: recipientTxDescription,
+      source: `Transfer from ${payerName}`,
+      financialClass: isRepayment ? 'CREDIT_REPAYMENT' : 'SALES_REVENUE',
+      isCreditRecovery: isRepayment,
+      date: new Date(),
+    });
+
+    // 6. Check if Recipient had Payer recorded as a Debtor (Automatic Debt Clearance)
+    let debtResolved = null;
+    try {
+      const debtor = await Debtor.findOne({
+        merchantEmail: recipientUser.email,
+        $or: [
+          { customerName: new RegExp(payerName, 'i') },
+          { customerName: new RegExp(payerUser.email, 'i') },
+        ],
+        totalOwed: { $gt: 0 },
+      });
+
+      if (debtor) {
+        debtor.totalOwed = Math.max(0, debtor.totalOwed - numAmount);
+        debtor.resolvedAmount = (debtor.resolvedAmount || 0) + numAmount;
+        if (debtor.totalOwed === 0) {
+          debtor.status = 'RESOLVED';
+          debtor.resolvedAt = new Date();
+        } else {
+          debtor.status = 'PARTIALLY_PAID';
+        }
+
+        debtor.transactions.push({
+          type: 'REPAYMENT',
+          amount: numAmount,
+          description: `Direct transfer from ${payerName}`,
+          date: new Date(),
+        });
+
+        await debtor.save();
+        debtResolved = {
+          debtorId: debtor._id,
+          customerName: debtor.customerName,
+          remainingDebt: debtor.totalOwed,
+          status: debtor.status,
+        };
+      }
+    } catch (debtErr) {
+      console.warn('Debt auto-clear check skipped:', debtErr.message);
+    }
+
+    // 7. Send In-App Notification to Recipient
+    try {
+      await Notification.create({
+        user: recipientUser._id,
+        type: 'general',
+        title: 'Money Received in Shop Cash',
+        message: `You received ₦${numAmount.toLocaleString()} from ${payerName}${description ? ` (${description})` : ''}. Credited to your Available Cash.`,
+        data: {
+          payerEmail: payerUser.email,
+          payerName: payerName,
+          amount: numAmount,
+          transactionId: recipientTx._id,
+          debtResolved: debtResolved,
+        },
+      });
+    } catch (notifErr) {
+      console.warn('Notification creation skipped:', notifErr.message);
+    }
+
+    const txRef = `SP-TRF-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    res.status(200).json({
+      success: true,
+      reference: txRef,
+      amount: numAmount,
+      payer: payerName,
+      recipient: recipientName,
+      recipientEmail: recipientUser.email,
+      transaction: payerTx,
+      debtResolved,
+      timestamp: new Date(),
+    });
+  } catch (error) {
+    console.error('Error transferring to merchant:', error);
+    res.status(500).json({ message: 'Server error processing transfer' });
+  }
+};
+
 module.exports = {
   getTransactions,
   getFinancialSummary,
   createTransaction,
+  lookupMerchant,
+  transferToMerchant,
 };

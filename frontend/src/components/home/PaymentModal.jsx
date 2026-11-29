@@ -18,7 +18,11 @@ import {
   Wallet,
 } from "lucide-react";
 import useIsDesktop from "../../hooks/useIsDesktop";
-import { createTransaction } from "../../services/transactionService";
+import {
+  createTransaction,
+  lookupMerchant,
+  transferToMerchant,
+} from "../../services/transactionService";
 import { setupPin, verifyPin, checkHasPin } from "../../services/authService";
 
 const POPULAR_BANKS = [
@@ -71,6 +75,11 @@ export default function PaymentModal({
   const [category, setCategory] = useState(CATEGORIES[0].id);
   const [narration, setNarration] = useState("");
 
+  // Merchant search & inter-merchant resolution
+  const [resolvedMerchant, setResolvedMerchant] = useState(null);
+  const [merchantSearchResults, setMerchantSearchResults] = useState([]);
+  const [isSearchingMerchant, setIsSearchingMerchant] = useState(false);
+
   // PIN & Security State
   const [hasUserPin, setHasUserPin] = useState(() => localStorage.getItem("hasPin") === "true");
   // pinMode: 'verify' (existing user) | 'create' (first-time step 1) | 'confirm' (first-time step 2)
@@ -100,6 +109,8 @@ export default function PaymentModal({
       setIsSubmitting(false);
       setReceiptData(null);
       setCopied(false);
+      setResolvedMerchant(null);
+      setMerchantSearchResults([]);
 
       const localHasPin = localStorage.getItem("hasPin") === "true";
       setHasUserPin(localHasPin);
@@ -121,9 +132,11 @@ export default function PaymentModal({
     }
   }, [isOpen, userEmail]);
 
-  // Simulate instant recipient lookup
+  // Recipient resolution: Bank account or Real Stockpile Merchant lookup
   useEffect(() => {
     if (recipientType === "bank") {
+      setResolvedMerchant(null);
+      setMerchantSearchResults([]);
       if (accountNumber.length === 10) {
         const sampleNames = [
           "Alhaji Musa Agro Supplies",
@@ -141,9 +154,44 @@ export default function PaymentModal({
         setRecipientName("");
       }
     } else {
-      if (phoneOrTag.length >= 10) {
-        setRecipientName("Verified Stockpile Merchant");
+      // Stockpile Merchant Lookup
+      const query = phoneOrTag.trim().replace(/^@/, "");
+      if (query.length >= 2) {
+        setIsSearchingMerchant(true);
+        const timer = setTimeout(async () => {
+          try {
+            const results = await lookupMerchant(query);
+            if (Array.isArray(results) && results.length > 0) {
+              setMerchantSearchResults(results);
+              const exact =
+                results.find(
+                  (m) =>
+                    m.email?.toLowerCase() === query.toLowerCase() ||
+                    m.businessName?.toLowerCase() === query.toLowerCase()
+                ) || results[0];
+              setResolvedMerchant(exact);
+              setRecipientName(
+                `${exact.businessName || exact.email}${exact.location ? ` (${exact.location})` : ""}`
+              );
+            } else {
+              setMerchantSearchResults([]);
+              setResolvedMerchant(null);
+              if (query.length >= 6) {
+                setRecipientName(`Stockpile Trader (${query})`);
+              } else {
+                setRecipientName("");
+              }
+            }
+          } catch (err) {
+            console.warn("Merchant lookup error:", err);
+          } finally {
+            setIsSearchingMerchant(false);
+          }
+        }, 250);
+        return () => clearTimeout(timer);
       } else {
+        setMerchantSearchResults([]);
+        setResolvedMerchant(null);
         setRecipientName("");
       }
     }
@@ -272,6 +320,7 @@ export default function PaymentModal({
     try {
       const selectedCat = CATEGORIES.find((c) => c.id === category);
       const effectiveRecipient =
+        resolvedMerchant?.businessName ||
         recipientName ||
         (recipientType === "bank" ? `${bankName} (${accountNumber})` : phoneOrTag);
       const financialClass =
@@ -281,16 +330,40 @@ export default function PaymentModal({
       }`;
 
       let savedTx = null;
-      try {
-        savedTx = await createTransaction({
-          type: "Expense",
-          amount: numAmount,
-          category: selectedCat?.label || "Supplier Payment",
-          description: txDescription,
-          financialClass: financialClass,
-        });
-      } catch (apiErr) {
-        console.warn("Backend API not reachable, saving locally:", apiErr);
+      let isInterMerchantTransfer = false;
+
+      // Direct Stockpile Merchant P2P Transfer (Syncs both accounts in MongoDB)
+      if (recipientType === "phone") {
+        try {
+          const transferRes = await transferToMerchant({
+            recipientIdentifier: resolvedMerchant?.email || resolvedMerchant?._id || phoneOrTag,
+            amount: numAmount,
+            category: selectedCat?.label || "Credit Repayment",
+            description: narration,
+            pin: pin,
+          });
+          if (transferRes?.success) {
+            savedTx = transferRes.transaction;
+            isInterMerchantTransfer = true;
+          }
+        } catch (trfErr) {
+          console.warn("Direct inter-merchant transfer failed, recording expense locally:", trfErr);
+        }
+      }
+
+      // External Bank Account Payout
+      if (!savedTx) {
+        try {
+          savedTx = await createTransaction({
+            type: "Expense",
+            amount: numAmount,
+            category: selectedCat?.label || "Supplier Payment",
+            description: txDescription,
+            financialClass: financialClass,
+          });
+        } catch (apiErr) {
+          console.warn("Backend API not reachable, saving locally:", apiErr);
+        }
       }
 
       const txRef = `SP-${Date.now().toString().slice(-6)}-${Math.floor(
@@ -302,7 +375,7 @@ export default function PaymentModal({
         amount: numAmount,
         recipient: effectiveRecipient,
         bank: recipientType === "bank" ? bankName : "Stockpile Direct Wallet",
-        accountNumber: recipientType === "bank" ? accountNumber : phoneOrTag,
+        accountNumber: recipientType === "bank" ? accountNumber : (resolvedMerchant?.email || phoneOrTag),
         category: selectedCat?.label || "Supplier Payment",
         financialClass: financialClass,
         sender: businessName || "Stockpile Shop",
@@ -625,19 +698,24 @@ Status: COMPLETED / VERIFIED`;
                     </>
                   ) : (
                     <div>
-                      <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                        Trader Phone Number or Store Tag
-                      </label>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
+                          Stockpile Merchant / Trader Tag
+                        </label>
+                        {isSearchingMerchant && (
+                          <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>Searching...</span>
+                        )}
+                      </div>
                       <input
                         type="text"
-                        placeholder="e.g. 08012345678 or @musa_rice"
+                        placeholder="e.g. musa@store.com, @musa, or Alhaji Musa"
                         value={phoneOrTag}
                         onChange={(e) => setPhoneOrTag(e.target.value)}
                         style={{
                           width: "100%",
                           padding: "11px 14px",
                           borderRadius: 12,
-                          border: "1px solid #cbd5e1",
+                          border: resolvedMerchant ? "2px solid #10b981" : "1px solid #cbd5e1",
                           fontSize: 14,
                           fontWeight: 600,
                           color: "#0f172a",
@@ -645,23 +723,93 @@ Status: COMPLETED / VERIFIED`;
                           outline: "none",
                         }}
                       />
-                      {recipientName && (
+
+                      {/* Verified Merchant Profile Badge */}
+                      {resolvedMerchant ? (
                         <div
                           style={{
                             marginTop: 8,
-                            fontSize: 12.5,
-                            fontWeight: 700,
-                            color: "#065f46",
+                            padding: "10px 12px",
+                            borderRadius: 12,
                             background: "#ecfdf5",
-                            padding: "9px 12px",
-                            borderRadius: 10,
+                            border: "1px solid #a7f3d0",
                             display: "flex",
-                            alignItems: "center",
-                            gap: 8,
+                            flexDirection: "column",
+                            gap: 3,
                           }}
                         >
-                          <CheckCircle2 size={16} color="#10b981" />
-                          <span>{recipientName}</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <CheckCircle2 size={16} color="#10b981" />
+                            <strong style={{ fontSize: 13, color: "#065f46" }}>
+                              {resolvedMerchant.businessName || resolvedMerchant.email}
+                            </strong>
+                            <span
+                              style={{
+                                fontSize: 9.5,
+                                fontWeight: 800,
+                                background: "#10b981",
+                                color: "#ffffff",
+                                padding: "1px 6px",
+                                borderRadius: 10,
+                              }}
+                            >
+                              Verified Stockpile Merchant
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11, color: "#047857" }}>
+                            {resolvedMerchant.location ? `📍 ${resolvedMerchant.location} · ` : ""}
+                            {resolvedMerchant.category || "Trader"} · {resolvedMerchant.email}
+                          </div>
+                        </div>
+                      ) : (
+                        recipientName && (
+                          <div
+                            style={{
+                              marginTop: 8,
+                              fontSize: 12.5,
+                              fontWeight: 700,
+                              color: "#065f46",
+                              background: "#ecfdf5",
+                              padding: "9px 12px",
+                              borderRadius: 10,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                            }}
+                          >
+                            <CheckCircle2 size={16} color="#10b981" />
+                            <span>{recipientName}</span>
+                          </div>
+                        )
+                      )}
+
+                      {/* Multiple matches suggestion pills */}
+                      {merchantSearchResults.length > 1 && (
+                        <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                          <span style={{ fontSize: 10.5, color: "#64748b", fontWeight: 700 }}>Matches:</span>
+                          {merchantSearchResults.map((m) => (
+                            <button
+                              key={m._id}
+                              type="button"
+                              onClick={() => {
+                                setResolvedMerchant(m);
+                                setPhoneOrTag(m.businessName || m.email);
+                                setRecipientName(`${m.businessName || m.email}${m.location ? ` (${m.location})` : ""}`);
+                              }}
+                              style={{
+                                background: resolvedMerchant?._id === m._id ? "#d1fae5" : "#f1f5f9",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 14,
+                                padding: "3px 8px",
+                                fontSize: 11,
+                                fontWeight: 600,
+                                color: "#0f172a",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {m.businessName || m.email}
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>

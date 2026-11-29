@@ -18,3 +18,22 @@ export const getTransactions = async () => {
     method: 'GET',
   });
 };
+
+/**
+ * Look up other Stockpile merchants by store tag, name, or email
+ */
+export const lookupMerchant = async (query) => {
+  return apiClient(`/transactions/lookup-merchant?query=${encodeURIComponent(query)}`, {
+    method: 'GET',
+  });
+};
+
+/**
+ * Transfer funds / send repayment to another Stockpile merchant (updates both accounts)
+ */
+export const transferToMerchant = async (transferData) => {
+  return apiClient('/transactions/transfer', {
+    method: 'POST',
+    body: JSON.stringify(transferData),
+  });
+};
