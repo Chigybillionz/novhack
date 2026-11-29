@@ -1,0 +1,34 @@
+services:
+  # Stockpile Node.js REST API Backend
+  - type: web
+    name: stockpile-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+
+  # Stockpile Sustainable Finance & Inclusion ML Microservice (FastAPI)
+  - type: web
+    name: stockpile-ml-engine
+    env: python
+    plan: free
+    rootDir: ml-engine
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn src.predict_service:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9

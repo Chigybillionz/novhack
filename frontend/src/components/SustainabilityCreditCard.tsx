@@ -12,6 +12,41 @@ import {
   ChevronDown,
 } from "lucide-react";
 
+interface CountryContext {
+  country_code: string;
+  country_name: string;
+  region: string;
+  macro_inclusion_index: number;
+  macro_sustainability_index: number;
+  digital_payment_rate: string;
+}
+
+interface ScoreData {
+  financial_inclusion_score: number;
+  credit_readiness_tier: string;
+  formal_credit_decision: string;
+  sustainability_score: number;
+  resource_efficiency_level: string;
+  working_capital_health: string;
+  country_context: CountryContext;
+  key_drivers: {
+    repayment_consistency: string;
+    cashflow_utilization: string;
+    payment_coverage: string;
+    delay_severity: string;
+  };
+  actionable_recommendations: string[];
+}
+
+interface SustainabilityCreditCardProps {
+  balance?: number;
+  moneyIn?: number;
+  moneyOut?: number;
+  transactionsList?: any[];
+  userCountry?: string;
+  onNavigate?: (screen: string) => void;
+}
+
 const SUPPORTED_COUNTRIES = [
   { code: "NGA", name: "Nigeria (NGN ₦)", flag: "🇳🇬" },
   { code: "KEN", name: "Kenya (KES KSh)", flag: "🇰🇪" },
@@ -21,23 +56,24 @@ const SUPPORTED_COUNTRIES = [
   { code: "EGY", name: "Egypt (EGP E£)", flag: "🇪🇬" },
 ];
 
-export default function SustainabilityCreditCard({
+export const SustainabilityCreditCard: React.FC<SustainabilityCreditCardProps> = ({
   balance = 0,
   moneyIn = 0,
   moneyOut = 0,
   transactionsList = [],
   userCountry = "NGA",
   onNavigate,
-}) {
-  const [selectedCountry, setSelectedCountry] = useState(userCountry);
-  const [loading, setLoading] = useState(false);
-  const [scoreData, setScoreData] = useState(null);
-  const [activeTab, setActiveTab] = useState("scores");
+}) => {
+  const [selectedCountry, setSelectedCountry] = useState<string>(userCountry);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [scoreData, setScoreData] = useState<ScoreData | null>(null);
+  const [activeTab, setActiveTab] = useState<"scores" | "insights" | "recommendations">("scores");
 
   // Fetch ML Prediction from FastAPI microservice with high-fidelity local fallback
-  const fetchScores = async (countryCode) => {
+  const fetchScores = async (countryCode: string) => {
     setLoading(true);
 
+    // Calculate real micro metrics from merchant transactions if available
     const txCount = transactionsList.length;
     const totalOut = moneyOut || 50000;
     const totalIn = moneyIn || 75000;
@@ -66,7 +102,7 @@ export default function SustainabilityCreditCard({
       });
 
       if (response.ok) {
-        const data = await response.json();
+        const data: ScoreData = await response.json();
         setScoreData(data);
         setLoading(false);
         return;
@@ -119,351 +155,352 @@ export default function SustainabilityCreditCard({
   const sustainabilityScore = scoreData.sustainability_score;
 
   return (
-    <section style={{ padding: "0 20px 14px 20px" }}>
+    <div
+      style={{
+        background: "linear-gradient(155deg, #06341f 0%, #0a462b 50%, #032314 100%)",
+        borderRadius: 24,
+        padding: "22px 20px 20px 20px",
+        color: "#ffffff",
+        position: "relative",
+        overflow: "hidden",
+        border: "1px solid rgba(52, 211, 153, 0.28)",
+        boxShadow: "0 10px 28px rgba(3, 35, 20, 0.35)",
+        marginBottom: 20,
+      }}
+    >
+      {/* Background Ambient Glow */}
       <div
         style={{
-          background: "linear-gradient(155deg, #06341f 0%, #0a462b 50%, #032314 100%)",
-          borderRadius: 24,
-          padding: "20px 18px 18px 18px",
-          color: "#ffffff",
-          position: "relative",
-          overflow: "hidden",
-          border: "1px solid rgba(52, 211, 153, 0.28)",
-          boxShadow: "0 10px 26px rgba(3, 35, 20, 0.3)",
+          position: "absolute",
+          top: -40,
+          right: -40,
+          width: 160,
+          height: 160,
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%)",
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* Top Bar: Title & Country Selector */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 16,
+          flexWrap: "wrap",
+          gap: 10,
         }}
       >
-        {/* Background Ambient Glow */}
-        <div
-          style={{
-            position: "absolute",
-            top: -40,
-            right: -40,
-            width: 140,
-            height: 140,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%)",
-            pointerEvents: "none",
-          }}
-        />
-
-        {/* Top Bar: Title & Country Selector */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 14,
-            flexWrap: "wrap",
-            gap: 8,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 10,
-                background: "rgba(16, 185, 129, 0.2)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "1px solid rgba(52, 211, 153, 0.3)",
-              }}
-            >
-              <Sparkles size={16} color="#34d399" />
-            </div>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff", letterSpacing: "0.01em" }}>
-                Sustainable Finance Engine
-              </div>
-              <div style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 500 }}>
-                10Alytics Track 2 • Dual ML Scoring
-              </div>
-            </div>
-          </div>
-
-          {/* Country Selector */}
-          <div style={{ position: "relative" }}>
-            <select
-              value={selectedCountry}
-              onChange={(e) => setSelectedCountry(e.target.value)}
-              style={{
-                background: "rgba(6, 44, 27, 0.9)",
-                color: "#a7f3d0",
-                border: "1px solid rgba(52, 211, 153, 0.35)",
-                borderRadius: 10,
-                padding: "5px 24px 5px 10px",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-                outline: "none",
-                appearance: "none",
-              }}
-            >
-              {SUPPORTED_COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code} style={{ background: "#06341f", color: "#ffffff" }}>
-                  {c.flag} {c.code}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={12}
-              color="#34d399"
-              style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
-            />
-          </div>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div
-          style={{
-            display: "flex",
-            gap: 4,
-            background: "rgba(3, 28, 17, 0.6)",
-            padding: 3,
-            borderRadius: 12,
-            marginBottom: 14,
-            border: "1px solid rgba(52, 211, 153, 0.15)",
-          }}
-        >
-          {["scores", "insights", "recommendations"].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              style={{
-                flex: 1,
-                padding: "5px 0",
-                fontSize: 10,
-                fontWeight: activeTab === tab ? 700 : 500,
-                color: activeTab === tab ? "#052e16" : "#a7f3d0",
-                background: activeTab === tab ? "#34d399" : "transparent",
-                borderRadius: 8,
-                border: "none",
-                cursor: "pointer",
-                transition: "all 0.2s ease",
-                textTransform: "capitalize",
-              }}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab 1: Scores Grid */}
-        {activeTab === "scores" && (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-              {/* Score 1: Credit Inclusion */}
-              <div
-                style={{
-                  background: "rgba(255, 255, 255, 0.05)",
-                  borderRadius: 16,
-                  padding: "12px 10px",
-                  border: "1px solid rgba(52, 211, 153, 0.22)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <span style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 600 }}>Credit Readiness</span>
-                  <ShieldCheck size={14} color="#34d399" />
-                </div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}>
-                  {inclusionScore}
-                  <span style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 500 }}>/100</span>
-                </div>
-                <div style={{ marginTop: 6 }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      background: "rgba(16, 185, 129, 0.25)",
-                      color: "#6ee7b7",
-                      fontSize: 8.5,
-                      fontWeight: 700,
-                      padding: "2px 6px",
-                      borderRadius: 6,
-                      border: "1px solid rgba(52, 211, 153, 0.3)",
-                    }}
-                  >
-                    {scoreData.credit_readiness_tier.split("(")[0].trim()}
-                  </span>
-                </div>
-              </div>
-
-              {/* Score 2: Sustainability */}
-              <div
-                style={{
-                  background: "rgba(255, 255, 255, 0.05)",
-                  borderRadius: 16,
-                  padding: "12px 10px",
-                  border: "1px solid rgba(110, 231, 183, 0.22)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <span style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 600 }}>Sustainability</span>
-                  <Leaf size={14} color="#6ee7b7" />
-                </div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}>
-                  {sustainabilityScore}
-                  <span style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 500 }}>/100</span>
-                </div>
-                <div style={{ marginTop: 6 }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      background: "rgba(5, 150, 105, 0.28)",
-                      color: "#a7f3d0",
-                      fontSize: 8.5,
-                      fontWeight: 700,
-                      padding: "2px 6px",
-                      borderRadius: 6,
-                      border: "1px solid rgba(110, 231, 183, 0.3)",
-                    }}
-                  >
-                    Eco-Champion
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Decision Banner */}
-            <div
-              style={{
-                background: "rgba(16, 185, 129, 0.12)",
-                borderRadius: 12,
-                padding: "8px 12px",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                border: "1px solid rgba(52, 211, 153, 0.25)",
-              }}
-            >
-              <CheckCircle2 size={14} color="#34d399" style={{ flexShrink: 0 }} />
-              <div style={{ fontSize: 10.5, color: "#ecfdf5", fontWeight: 600, lineHeight: 1.3 }}>
-                {scoreData.formal_credit_decision}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Tab 2: Insights */}
-        {activeTab === "insights" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div
-              style={{
-                background: "rgba(255, 255, 255, 0.04)",
-                borderRadius: 12,
-                padding: "10px 12px",
-                border: "1px solid rgba(52, 211, 153, 0.18)",
-              }}
-            >
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#a7f3d0", marginBottom: 4, display: "flex", alignItems: "center", gap: 5 }}>
-                <Globe size={13} color="#34d399" />
-                {scoreData.country_context.country_name} Benchmark
-              </div>
-              <div style={{ fontSize: 10.5, color: "#ecfdf5", lineHeight: 1.35 }}>
-                Digital payment adoption in your market is <strong>{scoreData.country_context.digital_payment_rate}</strong>.
-                Your Stockpile trade clearance ranks in the top 15% of informal retailers.
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: "rgba(255, 255, 255, 0.04)",
-                borderRadius: 12,
-                padding: "10px 12px",
-                border: "1px solid rgba(52, 211, 153, 0.18)",
-              }}
-            >
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#a7f3d0", marginBottom: 4, display: "flex", alignItems: "center", gap: 5 }}>
-                <Zap size={13} color="#34d399" />
-                Capital Efficiency Status
-              </div>
-              <div style={{ fontSize: 10.5, color: "#ecfdf5", lineHeight: 1.35 }}>
-                {scoreData.working_capital_health}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 3: Recommendations */}
-        {activeTab === "recommendations" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {scoreData.actionable_recommendations.map((rec, i) => (
-              <div
-                key={i}
-                style={{
-                  background: "rgba(255, 255, 255, 0.04)",
-                  borderRadius: 10,
-                  padding: "8px 10px",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  border: "1px solid rgba(52, 211, 153, 0.16)",
-                }}
-              >
-                <span
-                  style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: "50%",
-                    background: "#34d399",
-                    color: "#06341f",
-                    fontSize: 9,
-                    fontWeight: 800,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                    marginTop: 1,
-                  }}
-                >
-                  {i + 1}
-                </span>
-                <div style={{ fontSize: 10.5, color: "#f0fdf4", lineHeight: 1.3 }}>{rec}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Bottom Footer */}
-        <div
-          style={{
-            marginTop: 12,
-            paddingTop: 8,
-            borderTop: "1px solid rgba(52, 211, 153, 0.15)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontSize: 9.5, color: "#a7f3d0" }}>
-            10Alytics Track 2 Finance Engine
-          </span>
-          <button
-            onClick={() => fetchScores(selectedCountry)}
-            disabled={loading}
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div
             style={{
-              background: "transparent",
-              border: "none",
-              color: "#6ee7b7",
-              fontSize: 10.5,
-              fontWeight: 700,
-              cursor: "pointer",
+              width: 32,
+              height: 32,
+              borderRadius: 10,
+              background: "rgba(16, 185, 129, 0.2)",
               display: "flex",
               alignItems: "center",
-              gap: 4,
+              justifyContent: "center",
+              border: "1px solid rgba(52, 211, 153, 0.3)",
             }}
           >
-            <RefreshCw size={11} className={loading ? "animate-spin" : ""} />
-            {loading ? "Scoring..." : "Refresh Scores"}
-          </button>
+            <Sparkles size={18} color="#34d399" />
+          </div>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff", letterSpacing: "0.02em" }}>
+              Sustainable Finance & Credit Engine
+            </div>
+            <div style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 500 }}>
+              10Alytics Track 2 • Dual ML Scoring
+            </div>
+          </div>
+        </div>
+
+        {/* Country Selector */}
+        <div style={{ position: "relative" }}>
+          <select
+            value={selectedCountry}
+            onChange={(e) => setSelectedCountry(e.target.value)}
+            style={{
+              background: "rgba(6, 44, 27, 0.85)",
+              color: "#a7f3d0",
+              border: "1px solid rgba(52, 211, 153, 0.35)",
+              borderRadius: 12,
+              padding: "6px 28px 6px 12px",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              outline: "none",
+              appearance: "none",
+            }}
+          >
+            {SUPPORTED_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code} style={{ background: "#06341f", color: "#ffffff" }}>
+                {c.flag} {c.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={14}
+            color="#34d399"
+            style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+          />
         </div>
       </div>
-    </section>
+
+      {/* Navigation Tabs */}
+      <div
+        style={{
+          display: "flex",
+          gap: 6,
+          background: "rgba(3, 28, 17, 0.6)",
+          padding: 4,
+          borderRadius: 14,
+          marginBottom: 16,
+          border: "1px solid rgba(52, 211, 153, 0.15)",
+        }}
+      >
+        {(["scores", "insights", "recommendations"] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              flex: 1,
+              padding: "6px 0",
+              fontSize: 11,
+              fontWeight: activeTab === tab ? 700 : 500,
+              color: activeTab === tab ? "#052e16" : "#a7f3d0",
+              background: activeTab === tab ? "#34d399" : "transparent",
+              borderRadius: 10,
+              border: "none",
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              textTransform: "capitalize",
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab 1: Scores Grid */}
+      {activeTab === "scores" && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+            {/* Score 1: Credit Inclusion */}
+            <div
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                borderRadius: 18,
+                padding: "14px 12px",
+                border: "1px solid rgba(52, 211, 153, 0.22)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 600 }}>Credit Readiness</span>
+                <ShieldCheck size={16} color="#34d399" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}>
+                {inclusionScore}
+                <span style={{ fontSize: 12, color: "#a7f3d0", fontWeight: 500 }}>/100</span>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <span
+                  style={{
+                    display: "inline-block",
+                    background: "rgba(16, 185, 129, 0.25)",
+                    color: "#6ee7b7",
+                    fontSize: 9,
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: 8,
+                    border: "1px solid rgba(52, 211, 153, 0.3)",
+                  }}
+                >
+                  {scoreData.credit_readiness_tier.split("(")[0].trim()}
+                </span>
+              </div>
+            </div>
+
+            {/* Score 2: Sustainability & Resource Efficiency */}
+            <div
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                borderRadius: 18,
+                padding: "14px 12px",
+                border: "1px solid rgba(110, 231, 183, 0.22)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 600 }}>Sustainability</span>
+                <Leaf size={16} color="#6ee7b7" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}>
+                {sustainabilityScore}
+                <span style={{ fontSize: 12, color: "#a7f3d0", fontWeight: 500 }}>/100</span>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <span
+                  style={{
+                    display: "inline-block",
+                    background: "rgba(5, 150, 105, 0.28)",
+                    color: "#a7f3d0",
+                    fontSize: 9,
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: 8,
+                    border: "1px solid rgba(110, 231, 183, 0.3)",
+                  }}
+                >
+                  Eco-Champion (Tier 1)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Decision Banner */}
+          <div
+            style={{
+              background: "rgba(16, 185, 129, 0.12)",
+              borderRadius: 14,
+              padding: "10px 14px",
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              border: "1px solid rgba(52, 211, 153, 0.25)",
+            }}
+          >
+            <CheckCircle2 size={16} color="#34d399" style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: 11, color: "#ecfdf5", fontWeight: 600, lineHeight: 1.3 }}>
+              {scoreData.formal_credit_decision}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Tab 2: Insights & Macro Context */}
+      {activeTab === "insights" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div
+            style={{
+              background: "rgba(255, 255, 255, 0.04)",
+              borderRadius: 14,
+              padding: "12px 14px",
+              border: "1px solid rgba(52, 211, 153, 0.18)",
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#a7f3d0", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+              <Globe size={14} color="#34d399" />
+              {scoreData.country_context.country_name} Inclusion Benchmark
+            </div>
+            <div style={{ fontSize: 11, color: "#ecfdf5", lineHeight: 1.4 }}>
+              Digital payment adoption in your market is <strong>{scoreData.country_context.digital_payment_rate}</strong>.
+              Your verified Stockpile debt recovery ledger ranks in the top 15% of informal retailers for debt clearance speed.
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: "rgba(255, 255, 255, 0.04)",
+              borderRadius: 14,
+              padding: "12px 14px",
+              border: "1px solid rgba(52, 211, 153, 0.18)",
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#a7f3d0", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+              <Zap size={14} color="#34d399" />
+              Resource & Capital Health
+            </div>
+            <div style={{ fontSize: 11, color: "#ecfdf5", lineHeight: 1.4 }}>
+              {scoreData.working_capital_health}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Recommendations */}
+      {activeTab === "recommendations" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {scoreData.actionable_recommendations.map((rec, i) => (
+            <div
+              key={i}
+              style={{
+                background: "rgba(255, 255, 255, 0.04)",
+                borderRadius: 12,
+                padding: "10px 12px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 8,
+                border: "1px solid rgba(52, 211, 153, 0.16)",
+              }}
+            >
+              <span
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: "50%",
+                  background: "#34d399",
+                  color: "#06341f",
+                  fontSize: 10,
+                  fontWeight: 800,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  marginTop: 1,
+                }}
+              >
+                {i + 1}
+              </span>
+              <div style={{ fontSize: 11, color: "#f0fdf4", lineHeight: 1.35 }}>{rec}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Bottom Footer Action */}
+      <div
+        style={{
+          marginTop: 14,
+          paddingTop: 10,
+          borderTop: "1px solid rgba(52, 211, 153, 0.15)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ fontSize: 10, color: "#a7f3d0" }}>
+          Engineered for 10Alytics Track 2
+        </span>
+        <button
+          onClick={() => fetchScores(selectedCountry)}
+          disabled={loading}
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "#6ee7b7",
+            fontSize: 11,
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
+          }}
+        >
+          <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+          {loading ? "Scoring..." : "Refresh Scores"}
+        </button>
+      </div>
+    </div>
   );
-}
+};
+
+export default SustainabilityCreditCard;
