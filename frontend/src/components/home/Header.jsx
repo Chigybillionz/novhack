@@ -56,22 +56,48 @@ export default function Header({ businessName, onNavigate, profilePicture }) {
           <Menu size={24} strokeWidth={2} color="#1a1a1a" />
         </button>
 
-        {/* Center — Business Name */}
-        <h1
-          style={{
-            flex: 1,
-            textAlign: 'center',
-            fontSize: 18,
-            fontWeight: 800,
-            color: '#1a1a1a',
-            letterSpacing: '-0.3px',
-            margin: 0,
-            padding: '0 8px',
-            lineHeight: 1.2,
-          }}
-        >
-          {businessName || t('common_my_store') || 'My Store'}
-        </h1>
+        {/* Center — Business Name & Trader Tag */}
+        <div style={{ flex: 1, textAlign: 'center', padding: '0 4px' }}>
+          <h1
+            style={{
+              fontSize: 16.5,
+              fontWeight: 800,
+              color: '#1a1a1a',
+              letterSpacing: '-0.3px',
+              margin: 0,
+              lineHeight: 1.2,
+            }}
+          >
+            {businessName || t('common_my_store') || 'My Store'}
+          </h1>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('openReceiveModal'))}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#059669',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              marginTop: 1,
+            }}
+            title="Tap to share your Stockpile Trader Tag"
+          >
+            <span>
+              {'@' +
+                (businessName || localStorage.getItem('businessName') || 'merchant')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]/g, '_')
+                  .replace(/_+/g, '_')
+                  .replace(/^_|_$/g, '')}
+            </span>
+          </button>
+        </div>
 
         {/* Notification Bell */}
         <NotificationBell />

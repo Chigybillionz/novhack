@@ -14,6 +14,7 @@ import DailyClosingInvoiceModal from "./DailyClosingInvoiceModal";
 import QuickActionsGrid from "./QuickActionsGrid";
 import PrimaryWalletCard from "./PrimaryWalletCard";
 import PaymentModal from "./PaymentModal";
+import ReceiveModal from "./ReceiveModal";
 import HomeServiceDrawer from "./HomeServiceDrawer";
 import SustainabilityCreditCard from "../SustainabilityCreditCard";
 import { getProducts } from "../../services/productService";
@@ -39,6 +40,7 @@ export default function Homepage({
   const isDesktop = useIsDesktop();
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showReceiveModal, setShowReceiveModal] = useState(false);
   const [showShelfDrawer, setShowShelfDrawer] = useState(false);
   const [showValuationDrawer, setShowValuationDrawer] = useState(false);
   const [showPulseDrawer, setShowPulseDrawer] = useState(false);
@@ -77,6 +79,13 @@ export default function Homepage({
     const handleOpenPaymentEvent = () => setShowPaymentModal(true);
     window.addEventListener("openPaymentModal", handleOpenPaymentEvent);
     return () => window.removeEventListener("openPaymentModal", handleOpenPaymentEvent);
+  }, []);
+
+  // Listen for global request to open receive modal
+  useEffect(() => {
+    const handleOpenReceiveEvent = () => setShowReceiveModal(true);
+    window.addEventListener("openReceiveModal", handleOpenReceiveEvent);
+    return () => window.removeEventListener("openReceiveModal", handleOpenReceiveEvent);
   }, []);
 
   // Real-time optimistic update when payment is confirmed
@@ -138,6 +147,14 @@ export default function Homepage({
         email={email}
         onNavigate={onNavigate}
         onPaymentSuccess={handlePaymentSuccess}
+      />
+
+      {/* ── Receive Money / Share My Trader Tag Modal ── */}
+      <ReceiveModal
+        isOpen={showReceiveModal}
+        onClose={() => setShowReceiveModal(false)}
+        businessName={businessName}
+        email={email}
       />
 
       {/* ── Slide-up Drawer: Stock & Shelf Check ── */}
@@ -212,7 +229,10 @@ export default function Homepage({
             netProfit={netProfit}
             salesRevenue={salesRevenue}
             operatingExpenses={operatingExpenses}
+            businessName={businessName}
+            email={email}
             onOpenPayment={() => setShowPaymentModal(true)}
+            onOpenReceive={() => setShowReceiveModal(true)}
           />
 
           <SustainabilityCreditCard
@@ -266,8 +286,11 @@ export default function Homepage({
               salesRevenue={salesRevenue}
               netCashFlow={netCashFlow}
               transactionsList={transactionsList}
+              businessName={businessName}
+              email={email}
               onNavigate={onNavigate}
               onOpenPayment={() => setShowPaymentModal(true)}
+              onOpenReceive={() => setShowReceiveModal(true)}
             />
 
             <SustainabilityCreditCard

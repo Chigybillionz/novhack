@@ -34,7 +34,17 @@ export default function StoreProfile({
   const [isSaving, setIsSaving] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [copiedTag, setCopiedTag] = useState(false);
   const fileInputRef = useRef(null);
+
+  const rawName = formData.businessName || businessName || email?.split('@')[0] || 'merchant';
+  const storeTag =
+    '@' +
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
 
   // Sync form data if props change after async fetch
   useEffect(() => {
@@ -200,6 +210,23 @@ export default function StoreProfile({
                 {t("store_hero_desc", "Public profile details for customers, delivery partners, and market admins.")}
               </p>
               <div className="store-profile-hero-tags">
+                <span
+                  style={{
+                    cursor: "pointer",
+                    background: "#dcfce7",
+                    color: "#166534",
+                    border: "1px solid #86efac",
+                    fontWeight: 700,
+                  }}
+                  onClick={() => {
+                    navigator.clipboard.writeText(storeTag);
+                    setCopiedTag(true);
+                    setTimeout(() => setCopiedTag(false), 2000);
+                  }}
+                  title="Click to copy your Stockpile Trader Tag"
+                >
+                  🏷️ {storeTag} {copiedTag ? "✓ Copied!" : "(Copy Tag)"}
+                </span>
                 <span>{formData.businessType === "Wholesale" ? t("store_type_wholesale", "Wholesale") : formData.businessType === "Wholesale & Retail" ? t("store_type_both", "Wholesale & Retail") : t("store_type_retail", "Retail")}</span>
                 <span>{formData.location || t("store_location_not_set", "Location not set")}</span>
               </div>

@@ -212,6 +212,16 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
     }
   }, [locationStr]);
 
+  const [copiedTag, setCopiedTag] = useState(false);
+  const rawName = businessName || email?.split('@')[0] || 'merchant';
+  const storeTag =
+    '@' +
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
+
   // Listen for location changes dispatched across components or storage
   useEffect(() => {
     const handleLocationChanged = (e) => {
@@ -550,6 +560,34 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
             <div className="profile-location">
               <Icon name="location" />
               {displayLocation}
+            </div>
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: 20,
+                padding: "5px 14px",
+                marginTop: 10,
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: "#065f46",
+                cursor: "pointer",
+                boxShadow: "0 2px 6px rgba(6,95,70,0.06)",
+              }}
+              onClick={() => {
+                navigator.clipboard.writeText(storeTag);
+                setCopiedTag(true);
+                setTimeout(() => setCopiedTag(false), 2000);
+              }}
+              title="Click to copy your Stockpile Trader Tag"
+            >
+              <span>🏷️ Trader Tag: {storeTag}</span>
+              <span style={{ fontSize: 10.5, color: copiedTag ? "#10b981" : "#059669", fontWeight: 800 }}>
+                {copiedTag ? "✓ Copied!" : "(Tap to Copy)"}
+              </span>
             </div>
           </section>
 

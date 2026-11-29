@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   Send,
   PlusCircle,
+  QrCode,
+  Copy,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { calculateFinancials, filterTodayTransactions } from '../../services/financialEngine';
@@ -23,11 +25,23 @@ export default function PrimaryWalletCard({
   salesRevenue = null,
   netCashFlow = null,
   transactionsList = [],
+  businessName = '',
+  email = '',
   onNavigate,
   onVoiceRecord,
   onOpenPayment,
+  onOpenReceive,
 }) {
   const { t } = useLanguage();
+
+  const rawName = businessName || email?.split('@')[0] || 'merchant';
+  const storeTag =
+    '@' +
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
 
   // Privacy lock: mask amount with ₦••••••
   const [isHidden, setIsHidden] = useState(() => {
@@ -126,30 +140,60 @@ export default function PrimaryWalletCard({
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              background: 'rgba(5, 46, 22, 0.65)',
-              border: '1px solid rgba(52, 211, 153, 0.3)',
-              borderRadius: 20,
-              padding: '2px 9px',
-              fontSize: 10,
-              fontWeight: 700,
-              color: '#34d399',
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                backgroundColor: '#34d399',
-                boxShadow: '0 0 6px #34d399',
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {/* Clickable Trader Tag Chip */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onOpenReceive) onOpenReceive();
               }}
-            />
-            <span>Live Shop</span>
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                background: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                borderRadius: 20,
+                padding: '2px 8px',
+                fontSize: 10.5,
+                fontWeight: 700,
+                color: '#a7f3d0',
+                cursor: 'pointer',
+                outline: 'none',
+              }}
+              title="Share your Stockpile Trader Tag"
+            >
+              <QrCode size={11} color="#34d399" />
+              <span>{storeTag}</span>
+              <Copy size={9} color="#a7f3d0" />
+            </button>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                background: 'rgba(5, 46, 22, 0.65)',
+                border: '1px solid rgba(52, 211, 153, 0.3)',
+                borderRadius: 20,
+                padding: '2px 8px',
+                fontSize: 10,
+                fontWeight: 700,
+                color: '#34d399',
+              }}
+            >
+              <span
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: '50%',
+                  backgroundColor: '#34d399',
+                  boxShadow: '0 0 6px #34d399',
+                }}
+              />
+              <span>Live</span>
+            </div>
           </div>
         </div>
 
@@ -237,12 +281,12 @@ export default function PrimaryWalletCard({
           </div>
         </div>
 
-        {/* ── Action Buttons: Pay / Transfer & Record Sale ── */}
+        {/* ── Action Buttons: Pay, Receive & Record Sale ── */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 10,
+            gridTemplateColumns: '1fr 1fr 1fr',
+            gap: 8,
             marginTop: 14,
           }}
         >
@@ -254,41 +298,69 @@ export default function PrimaryWalletCard({
               color: '#063e26',
               border: 'none',
               borderRadius: 14,
-              padding: '11px 14px',
-              fontSize: 13,
+              padding: '11px 8px',
+              fontSize: 12.5,
               fontWeight: 800,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 8,
+              gap: 6,
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
-              transition: 'transform 0.12s ease, background 0.12s ease',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+              transition: 'transform 0.12s ease',
             }}
             onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
             onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
-            <Send size={15} color="#063e26" />
-            <span>Pay / Transfer</span>
+            <Send size={14} color="#063e26" />
+            <span>Pay</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenReceive}
+            style={{
+              background: 'rgba(52, 211, 153, 0.22)',
+              color: '#ffffff',
+              border: '1px solid rgba(52, 211, 153, 0.45)',
+              borderRadius: 14,
+              padding: '11px 8px',
+              fontSize: 12.5,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+              transition: 'transform 0.12s ease',
+            }}
+            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            <QrCode size={14} color="#a7f3d0" />
+            <span>Receive</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate && onNavigate('listeng')}
             style={{
-              background: 'rgba(255, 255, 255, 0.16)',
+              background: 'rgba(255, 255, 255, 0.14)',
               color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.28)',
+              border: '1px solid rgba(255, 255, 255, 0.24)',
               borderRadius: 14,
-              padding: '11px 14px',
-              fontSize: 13,
+              padding: '11px 8px',
+              fontSize: 12.5,
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 8,
+              gap: 6,
               cursor: 'pointer',
               backdropFilter: 'blur(8px)',
               transition: 'transform 0.12s ease',
@@ -298,8 +370,8 @@ export default function PrimaryWalletCard({
             onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
             onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
-            <PlusCircle size={15} color="#4ade80" />
-            <span>Record Sale</span>
+            <PlusCircle size={14} color="#4ade80" />
+            <span>+ Sale</span>
           </button>
         </div>
       </div>

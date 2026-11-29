@@ -1,4 +1,4 @@
-import { TrendingUp, TrendingDown, BarChart2, Send } from 'lucide-react';
+import { TrendingUp, TrendingDown, BarChart2, Send, QrCode } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function BalanceCard({
@@ -8,7 +8,10 @@ export default function BalanceCard({
   netProfit = null,
   salesRevenue = null,
   operatingExpenses = null,
+  businessName = '',
+  email = '',
   onOpenPayment,
+  onOpenReceive,
 }) {
   const { t } = useLanguage();
   const fmt = (n) => {
@@ -19,6 +22,15 @@ export default function BalanceCard({
     if (abs >= 1_000)     return `${sign}₦${Math.round(abs / 1_000)}k`;
     return `${sign}₦${abs}`;
   };
+
+  const rawName = businessName || email?.split('@')[0] || 'merchant';
+  const storeTag =
+    '@' +
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
 
   const displayRevenue = salesRevenue !== null && salesRevenue !== undefined ? salesRevenue : moneyIn;
   const displayExpenses = operatingExpenses !== null && operatingExpenses !== undefined ? operatingExpenses : moneyOut;
@@ -38,32 +50,61 @@ export default function BalanceCard({
           </p>
         </div>
 
-        {onOpenPayment && (
-          <button
-            type="button"
-            onClick={onOpenPayment}
-            style={{
-              background: 'linear-gradient(135deg, #063e26 0%, #0d5434 100%)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 14,
-              padding: '10px 18px',
-              fontSize: 13,
-              fontWeight: 800,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(6, 62, 38, 0.2)',
-              transition: 'transform 0.12s ease',
-            }}
-            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
-            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-          >
-            <Send size={15} />
-            <span>Pay / Transfer</span>
-          </button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {onOpenReceive && (
+            <button
+              type="button"
+              onClick={onOpenReceive}
+              style={{
+                background: '#ffffff',
+                color: '#064e3b',
+                border: '1px solid #cbd5e1',
+                borderRadius: 14,
+                padding: '10px 16px',
+                fontSize: 13,
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                cursor: 'pointer',
+                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)',
+                transition: 'transform 0.12s ease',
+              }}
+              onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+              onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            >
+              <QrCode size={15} color="#059669" />
+              <span>Receive Tag ({storeTag})</span>
+            </button>
+          )}
+
+          {onOpenPayment && (
+            <button
+              type="button"
+              onClick={onOpenPayment}
+              style={{
+                background: 'linear-gradient(135deg, #063e26 0%, #0d5434 100%)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: 14,
+                padding: '10px 18px',
+                fontSize: 13,
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(6, 62, 38, 0.2)',
+                transition: 'transform 0.12s ease',
+              }}
+              onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+              onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            >
+              <Send size={15} />
+              <span>Pay / Transfer</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── Three metric cards ── */}
