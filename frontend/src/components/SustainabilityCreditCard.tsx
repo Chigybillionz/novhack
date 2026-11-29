@@ -95,7 +95,8 @@ export const SustainabilityCreditCard: React.FC<SustainabilityCreditCardProps> =
     };
 
     try {
-      const response = await fetch("http://localhost:8000/score-merchant", {
+      const mlBaseUrl = (import.meta as any).env?.VITE_ML_API_URL || "http://localhost:8000";
+      const response = await fetch(`${mlBaseUrl}/score-merchant`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

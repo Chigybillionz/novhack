@@ -52,9 +52,22 @@ models_cache: Dict[str, Any] = {}
 
 
 def load_artifacts():
-    """Loads and caches models, scalers, and metadata."""
-    if not os.path.exists(MODEL_INCLUSION_PATH) or not os.path.exists(MODEL_SUSTAINABILITY_PATH):
-        raise RuntimeError("Models not found. Please run train.py first.")
+    """Loads and caches models, scalers, and metadata with automatic self-healing training."""
+    if not os.path.exists(MODEL_INCLUSION_PATH) or not os.path.exists(MODEL_SUSTAINABILITY_PATH) or not os.path.exists(SCALER_PATH):
+        print("[!] Models not found in artifacts. Triggering automated training pipeline on startup...")
+        try:
+            from train import train_models
+        except ImportError:
+            from src.train import train_models
+        train_models()
+
+    if not os.path.exists(COUNTRY_CONTEXT_PATH) or not os.path.exists(COUNTRY_INSIGHTS_PATH):
+        print("[!] Country insights not found. Triggering insights synthesis...")
+        try:
+            from insights import generate_insights
+        except ImportError:
+            from src.insights import generate_insights
+        generate_insights()
 
     models_cache["inclusion_model"] = joblib.load(MODEL_INCLUSION_PATH)
     models_cache["sustainability_model"] = joblib.load(MODEL_SUSTAINABILITY_PATH)
