@@ -1,4 +1,4 @@
-import { TrendingUp, TrendingDown, BarChart2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, BarChart2, Send } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function BalanceCard({
@@ -8,6 +8,7 @@ export default function BalanceCard({
   netProfit = null,
   salesRevenue = null,
   operatingExpenses = null,
+  onOpenPayment,
 }) {
   const { t } = useLanguage();
   const fmt = (n) => {
@@ -26,14 +27,43 @@ export default function BalanceCard({
   return (
     <section style={{ padding: '8px 20px 12px 20px' }}>
 
-      {/* ── Stockpile sub-heading ── */}
-      <div style={{ marginBottom: 16 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800, color: '#1a1a1a', margin: 0, letterSpacing: '-0.3px' }}>
-          Stockpile
-        </h2>
-        <p style={{ fontSize: 13, color: '#777', margin: '2px 0 0', fontWeight: 500 }}>
-          Real-time trading insights
-        </p>
+      {/* ── Stockpile sub-heading with Payment Action ── */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div>
+          <h2 style={{ fontSize: 22, fontWeight: 800, color: '#1a1a1a', margin: 0, letterSpacing: '-0.3px' }}>
+            Stockpile
+          </h2>
+          <p style={{ fontSize: 13, color: '#777', margin: '2px 0 0', fontWeight: 500 }}>
+            Real-time trading insights
+          </p>
+        </div>
+
+        {onOpenPayment && (
+          <button
+            type="button"
+            onClick={onOpenPayment}
+            style={{
+              background: 'linear-gradient(135deg, #063e26 0%, #0d5434 100%)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: 14,
+              padding: '10px 18px',
+              fontSize: 13,
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(6, 62, 38, 0.2)',
+              transition: 'transform 0.12s ease',
+            }}
+            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            <Send size={15} />
+            <span>Pay / Transfer</span>
+          </button>
+        )}
       </div>
 
       {/* ── Three metric cards ── */}

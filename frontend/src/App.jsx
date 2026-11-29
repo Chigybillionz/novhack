@@ -425,6 +425,10 @@ function App() {
               operatingExpenses={operatingExpenses}
               netCashFlow={netCashFlow}
               transactionsList={transactionsList}
+              setBalance={setBalance}
+              setMoneyIn={setMoneyIn}
+              setMoneyOut={setMoneyOut}
+              setTransactionsList={setTransactionsList}
             />
           </RequireAuth>
         }

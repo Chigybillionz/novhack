@@ -9,6 +9,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   CheckCircle2,
+  Send,
+  PlusCircle,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { calculateFinancials, filterTodayTransactions } from '../../services/financialEngine';
@@ -23,6 +25,7 @@ export default function PrimaryWalletCard({
   transactionsList = [],
   onNavigate,
   onVoiceRecord,
+  onOpenPayment,
 }) {
   const { t } = useLanguage();
 
@@ -232,6 +235,72 @@ export default function PrimaryWalletCard({
               {isHidden ? '₦•••' : (isProfit ? `+${fmtCurrency(effectiveProfit)}` : `-${fmtCurrency(Math.abs(effectiveProfit))}`)}
             </span>
           </div>
+        </div>
+
+        {/* ── Action Buttons: Pay / Transfer & Record Sale ── */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 10,
+            marginTop: 14,
+          }}
+        >
+          <button
+            type="button"
+            onClick={onOpenPayment}
+            style={{
+              background: '#ffffff',
+              color: '#063e26',
+              border: 'none',
+              borderRadius: 14,
+              padding: '11px 14px',
+              fontSize: 13,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
+              transition: 'transform 0.12s ease, background 0.12s ease',
+            }}
+            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            <Send size={15} color="#063e26" />
+            <span>Pay / Transfer</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate && onNavigate('listeng')}
+            style={{
+              background: 'rgba(255, 255, 255, 0.16)',
+              color: '#ffffff',
+              border: '1px solid rgba(255, 255, 255, 0.28)',
+              borderRadius: 14,
+              padding: '11px 14px',
+              fontSize: 13,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              backdropFilter: 'blur(8px)',
+              transition: 'transform 0.12s ease',
+            }}
+            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+            onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
+            onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            <PlusCircle size={15} color="#4ade80" />
+            <span>Record Sale</span>
+          </button>
         </div>
       </div>
     </section>

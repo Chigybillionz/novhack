@@ -13,6 +13,7 @@ import DailyInvoiceNotificationBanner from "./DailyInvoiceNotificationBanner";
 import DailyClosingInvoiceModal from "./DailyClosingInvoiceModal";
 import QuickActionsGrid from "./QuickActionsGrid";
 import PrimaryWalletCard from "./PrimaryWalletCard";
+import PaymentModal from "./PaymentModal";
 import HomeServiceDrawer from "./HomeServiceDrawer";
 import SustainabilityCreditCard from "../SustainabilityCreditCard";
 import { getProducts } from "../../services/productService";
@@ -29,9 +30,14 @@ export default function Homepage({
   operatingExpenses = null,
   netCashFlow = null,
   transactionsList = [],
+  setBalance,
+  setMoneyIn,
+  setMoneyOut,
+  setTransactionsList,
 }) {
   const isDesktop = useIsDesktop();
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showShelfDrawer, setShowShelfDrawer] = useState(false);
   const [showValuationDrawer, setShowValuationDrawer] = useState(false);
   const [showPulseDrawer, setShowPulseDrawer] = useState(false);
@@ -65,6 +71,40 @@ export default function Homepage({
     return () => window.removeEventListener("openDailyClosingInvoice", handleOpenInvoiceEvent);
   }, []);
 
+  // Listen for global request to open payment modal
+  useEffect(() => {
+    const handleOpenPaymentEvent = () => setShowPaymentModal(true);
+    window.addEventListener("openPaymentModal", handleOpenPaymentEvent);
+    return () => window.removeEventListener("openPaymentModal", handleOpenPaymentEvent);
+  }, []);
+
+  // Real-time optimistic update when payment is confirmed
+  const handlePaymentSuccess = (paymentData) => {
+    const amt = Number(paymentData.amount) || 0;
+    if (setBalance) setBalance((prev) => Math.max(0, (Number(prev) || 0) - amt));
+    if (setMoneyOut) setMoneyOut((prev) => (Number(prev) || 0) + amt);
+    if (setTransactionsList) {
+      const newTx = {
+        id: paymentData.receipt?.txId || `tx_${Date.now()}`,
+        type: "debit",
+        icon: "bolt",
+        title: paymentData.description,
+        meta:
+          new Date().toLocaleDateString() +
+          " " +
+          new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        amount: `-\u20A6${amt.toLocaleString()}`,
+        isPositive: false,
+        isCreditRecovery: false,
+        iconBg: "bg-red-100",
+        iconColor: "text-red-600",
+        rawDate: new Date(),
+      };
+      setTransactionsList((prev) => [newTx, ...(prev || [])]);
+    }
+    window.dispatchEvent(new CustomEvent("transactionUpdated"));
+  };
+
   return (
     <AppShell
       active="home"
@@ -86,6 +126,15 @@ export default function Homepage({
         operatingExpenses={operatingExpenses}
         netCashFlow={netCashFlow}
         transactionsList={transactionsList}
+      />
+
+      {/* ── Make Payment / Transfer Modal ── */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        currentBalance={balance}
+        businessName={businessName}
+        onPaymentSuccess={handlePaymentSuccess}
       />
 
       {/* ── Slide-up Drawer: Stock & Shelf Check ── */}
@@ -160,6 +209,7 @@ export default function Homepage({
             netProfit={netProfit}
             salesRevenue={salesRevenue}
             operatingExpenses={operatingExpenses}
+            onOpenPayment={() => setShowPaymentModal(true)}
           />
 
           <SustainabilityCreditCard
@@ -214,6 +264,7 @@ export default function Homepage({
               netCashFlow={netCashFlow}
               transactionsList={transactionsList}
               onNavigate={onNavigate}
+              onOpenPayment={() => setShowPaymentModal(true)}
             />
 
             <SustainabilityCreditCard
