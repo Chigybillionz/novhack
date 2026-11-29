@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { signup } from "../services/authService";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -6,6 +6,12 @@ import FlowLayout from "./layout/FlowLayout";
 import TermsOfService from "./TermsOfService";
 import PrivacyPolicy from "./PrivacyPolicy";
 import AuthImageSlider from "./AuthImageSlider";
+
+const SIGNUP_SLIDER_IMAGES = [
+  "/signup-welcome-bg.jpg",
+  "/auth-retailer-orange.jpg",
+  "/auth-shopper-braids.jpg",
+];
 
 export default function Signup({
   onNavigate,
@@ -19,6 +25,8 @@ export default function Signup({
   const location = useLocation();
   const { language, setLanguage, t } = useLanguage();
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [localBusinessName, setLocalBusinessName] = useState(businessName || "");
+  const [localEmail, setLocalEmail] = useState(email || "");
   const [password, setPassword] = useState("");
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -27,8 +35,24 @@ export default function Signup({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
 
+  // Sync if prop values are passed and local values are still empty
+  useEffect(() => {
+    if (businessName && !localBusinessName) {
+      setLocalBusinessName(businessName);
+    }
+  }, [businessName]);
+
+  useEffect(() => {
+    if (email && !localEmail) {
+      setLocalEmail(email);
+    }
+  }, [email]);
+
   const handleSignup = async () => {
-    if (!businessName || !email || !password) {
+    const trimmedBusiness = (localBusinessName || "").trim();
+    const trimmedEmail = (localEmail || "").trim();
+
+    if (!trimmedBusiness || !trimmedEmail || !password) {
       setError(t("signup_error_empty"));
       return;
     }
@@ -38,9 +62,12 @@ export default function Signup({
 
     try {
       console.log("Sending signup request to backend...");
-      const res = await signup(businessName, email, password);
+      const res = await signup(trimmedBusiness, trimmedEmail, password);
       console.log("Signup successful!");
       
+      if (setBusinessName) setBusinessName(trimmedBusiness);
+      if (setEmail) setEmail(trimmedEmail);
+
       setIsNewUser(true);
       setIsTransitioning(true);
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -180,11 +207,7 @@ export default function Signup({
           }
           title={t("signup_create_account")}
           subtitle={t("signup_subtitle")}
-          images={[
-            "/signup-welcome-bg.jpg",
-            "/auth-retailer-orange.jpg",
-            "/auth-shopper-braids.jpg",
-          ]}
+          images={SIGNUP_SLIDER_IMAGES}
           intervalMs={2000}
         />
 
@@ -195,9 +218,22 @@ export default function Signup({
             </label>
             <input
               type="text"
-              value={businessName}
-              onChange={(e) => setBusinessName(e.target.value)}
+              value={localBusinessName}
+              onChange={(e) => {
+                setLocalBusinessName(e.target.value);
+                if (error) setError(null);
+              }}
+              onBlur={(e) => {
+                e.target.style.borderBottomColor = "#D1D5DB";
+                if (setBusinessName && localBusinessName !== businessName) {
+                  setBusinessName(localBusinessName);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSignup();
+              }}
               placeholder={t("signup_business_placeholder")}
+              autoComplete="organization"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
@@ -211,7 +247,6 @@ export default function Signup({
                 outline: "none",
               }}
               onFocus={(e) => (e.target.style.borderBottomColor = "#1B3D2F")}
-              onBlur={(e) => (e.target.style.borderBottomColor = "#D1D5DB")}
             />
           </div>
 
@@ -221,12 +256,22 @@ export default function Signup({
             </label>
             <input
               type="email"
-              value={email}
+              value={localEmail}
               onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
+                setLocalEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              onBlur={(e) => {
+                e.target.style.borderBottomColor = "#D1D5DB";
+                if (setEmail && localEmail !== email) {
+                  setEmail(localEmail);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSignup();
               }}
               placeholder={t("signup_email_placeholder")}
+              autoComplete="email"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
@@ -240,7 +285,6 @@ export default function Signup({
                 outline: "none",
               }}
               onFocus={(e) => (e.target.style.borderBottomColor = "#1B3D2F")}
-              onBlur={(e) => (e.target.style.borderBottomColor = "#D1D5DB")}
             />
           </div>
 
@@ -253,9 +297,13 @@ export default function Signup({
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
-                setError(null);
+                if (error) setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSignup();
               }}
               placeholder={t("signup_password_placeholder")}
+              autoComplete="new-password"
               style={{
                 width: "100%",
                 boxSizing: "border-box",

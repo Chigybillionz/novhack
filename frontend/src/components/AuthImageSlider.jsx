@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, memo } from "react";
 
 const DEFAULT_IMAGES = [
   "/login-welcome-bg.png",
@@ -6,7 +6,7 @@ const DEFAULT_IMAGES = [
   "/auth-store-clerk.jpg",
 ];
 
-export default function AuthImageSlider({
+function AuthImageSlider({
   icon,
   title,
   subtitle,
@@ -19,13 +19,15 @@ export default function AuthImageSlider({
   const [isTransitioning, setIsTransitioning] = useState(true);
   const timerRef = useRef(null);
 
-  // Preload all slide images on mount
+  const imagesKey = images.join(",");
+
+  // Preload all slide images on mount or when image list changes
   useEffect(() => {
     images.forEach((src) => {
       const img = new Image();
       img.src = src;
     });
-  }, [images]);
+  }, [imagesKey]);
 
   // Advance slide every intervalMs (2 seconds)
   useEffect(() => {
@@ -230,3 +232,5 @@ export default function AuthImageSlider({
     </div>
   );
 }
+
+export default memo(AuthImageSlider);

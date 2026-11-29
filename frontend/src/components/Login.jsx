@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { login } from "../services/authService";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -6,6 +6,12 @@ import FlowLayout from "./layout/FlowLayout";
 import TermsOfService from "./TermsOfService";
 import PrivacyPolicy from "./PrivacyPolicy";
 import AuthImageSlider from "./AuthImageSlider";
+
+const LOGIN_SLIDER_IMAGES = [
+  "/login-welcome-bg.png",
+  "/auth-vendor-peppers.jpg",
+  "/auth-store-clerk.jpg",
+];
 
 export default function Login({
   onNavigate,
@@ -20,6 +26,7 @@ export default function Login({
   const location = useLocation();
   const { language, setLanguage, t } = useLanguage();
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [localEmail, setLocalEmail] = useState(email || "");
   const [password, setPassword] = useState("");
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -28,8 +35,16 @@ export default function Login({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
 
+  // Sync if prop email is passed and localEmail is empty
+  useEffect(() => {
+    if (email && !localEmail) {
+      setLocalEmail(email);
+    }
+  }, [email]);
+
   const handleLogin = async () => {
-    if (!email || !password) {
+    const emailToUse = (localEmail || "").trim();
+    if (!emailToUse || !password) {
       setError(t("login_error_empty"));
       return;
     }
@@ -39,7 +54,7 @@ export default function Login({
 
     try {
       console.log("Sending login request to backend...");
-      const res = await login(email, password);
+      const res = await login(emailToUse, password);
       console.log("Login successful!");
       
       // Save token if returned
@@ -56,7 +71,7 @@ export default function Login({
             setLanguage(res.user.language, false);
           }
           if (setBusinessName) setBusinessName(res.user.businessName || "");
-          if (setEmail) setEmail(res.user.email || "");
+          if (setEmail) setEmail(res.user.email || emailToUse);
           if (setProfilePicture) setProfilePicture(res.user.profilePicture || "");
           if (setLocationStr) setLocationStr(res.user.location || "");
           if (setBusinessType) setBusinessType(res.user.businessType || "Retail");
@@ -202,11 +217,7 @@ export default function Login({
           }
           title={t("login_welcome_back")}
           subtitle={t("login_subtitle")}
-          images={[
-            "/login-welcome-bg.png",
-            "/auth-vendor-peppers.jpg",
-            "/auth-store-clerk.jpg",
-          ]}
+          images={LOGIN_SLIDER_IMAGES}
           intervalMs={2000}
         />
 
@@ -217,12 +228,22 @@ export default function Login({
             </label>
             <input
               type="email"
-              value={email}
+              value={localEmail}
               onChange={(e) => {
-                setEmail(e.target.value);
-                setError(null);
+                setLocalEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              onBlur={(e) => {
+                e.target.style.borderBottomColor = "#D1D5DB";
+                if (setEmail && localEmail !== email) {
+                  setEmail(localEmail);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleLogin();
               }}
               placeholder={t("login_email_placeholder")}
+              autoComplete="email"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
@@ -236,7 +257,6 @@ export default function Login({
                 outline: "none",
               }}
               onFocus={(e) => (e.target.style.borderBottomColor = "#1B3D2F")}
-              onBlur={(e) => (e.target.style.borderBottomColor = "#D1D5DB")}
             />
           </div>
 
@@ -249,9 +269,13 @@ export default function Login({
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
-                setError(null);
+                if (error) setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleLogin();
               }}
               placeholder={t("login_password_placeholder")}
+              autoComplete="current-password"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
