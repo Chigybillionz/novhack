@@ -112,6 +112,7 @@ npm install
 Create a `.env.local` file in `frontend/`:
 ```env
 VITE_API_URL=http://localhost:5000/api
+VITE_ML_API_URL=http://localhost:8000
 VITE_GEMINI_API_KEY=your_gemini_api_key
 VITE_APP_NAME=Stockpile
 ```
@@ -124,7 +125,9 @@ npm run dev
 ```bash
 cd ../ml-engine
 pip install -r requirements.txt
+python src/preprocess.py
 python src/train.py
+python src/insights.py
 python src/predict_service.py
 ```
 FastAPI runs on `http://localhost:8000` (Interactive Swagger Docs at `http://localhost:8000/docs`).
