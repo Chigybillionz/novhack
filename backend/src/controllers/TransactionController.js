@@ -6,6 +6,13 @@ const WelcomeUser = require('../models/WelcomeUser');
 const Debtor = require('../models/Debtor');
 const Notification = require('../models/Notification');
 const { calculateFinancials, classifyTransaction } = require('../utils/financialEngine');
+const {
+  normalizeTraderTag,
+  getTraderTag,
+  createTraderTagRegex,
+} = require('../utils/merchantTag');
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // @desc    Get transactions for logged in user
 // @route   GET /api/transactions
@@ -129,21 +136,29 @@ const lookupMerchant = async (req, res) => {
 
     const cleanQuery = String(query).trim().replace(/^@/, '');
     const currentUserId = req.user?.id;
+    const escapedQuery = escapeRegex(cleanQuery);
+    const tagRegex = createTraderTagRegex(cleanQuery);
 
     const merchants = await WelcomeUser.find({
       _id: { $ne: currentUserId },
       deletionStatus: { $ne: 'DELETED' },
       $or: [
-        { email: new RegExp(cleanQuery, 'i') },
-        { businessName: new RegExp(cleanQuery, 'i') },
-        { location: new RegExp(cleanQuery, 'i') },
+        { email: new RegExp(escapedQuery, 'i') },
+        { businessName: new RegExp(escapedQuery, 'i') },
+        { location: new RegExp(escapedQuery, 'i') },
+        ...(tagRegex ? [{ businessName: tagRegex }, { email: new RegExp(`^${tagRegex.source}@`, 'i') }] : []),
       ],
     })
       .select('businessName email location businessType category profilePicture')
       .limit(6)
       .lean();
 
-    res.status(200).json(merchants);
+    res.status(200).json(
+      merchants.map((merchant) => ({
+        ...merchant,
+        traderTag: getTraderTag(merchant),
+      }))
+    );
   } catch (error) {
     console.error('Error looking up merchant:', error);
     res.status(500).json({ message: 'Server error looking up merchant' });
@@ -181,16 +196,45 @@ const transferToMerchant = async (req, res) => {
     let recipientUser = null;
 
     if (mongoose.Types.ObjectId.isValid(cleanIdentifier)) {
-      recipientUser = await WelcomeUser.findById(cleanIdentifier);
+      recipientUser = await WelcomeUser.findOne({
+        _id: cleanIdentifier,
+        deletionStatus: { $ne: 'DELETED' },
+      });
     }
     if (!recipientUser) {
-      recipientUser = await WelcomeUser.findOne({
+      const escapedIdentifier = escapeRegex(cleanIdentifier);
+      const tagRegex = createTraderTagRegex(cleanIdentifier, true);
+      const tagPrefixRegex = createTraderTagRegex(cleanIdentifier);
+      const candidateUsers = await WelcomeUser.find({
         deletionStatus: { $ne: 'DELETED' },
         $or: [
-          { email: new RegExp(`^${cleanIdentifier}$`, 'i') },
-          { businessName: new RegExp(`^${cleanIdentifier}$`, 'i') },
+          { email: new RegExp(`^${escapedIdentifier}$`, 'i') },
+          { businessName: new RegExp(`^${escapedIdentifier}$`, 'i') },
+          ...(tagRegex
+            ? [
+                { businessName: tagRegex },
+                { email: new RegExp(`^${tagPrefixRegex.source}@`, 'i') },
+              ]
+            : []),
         ],
-      });
+      }).limit(7);
+
+      const exactMatches = candidateUsers.filter((user) =>
+        user.email?.toLowerCase() === cleanIdentifier.toLowerCase() ||
+        user.businessName?.toLowerCase() === cleanIdentifier.toLowerCase()
+      );
+      const tagMatches = candidateUsers.filter(
+        (user) => getTraderTag(user) === normalizeTraderTag(cleanIdentifier)
+      );
+      const matches = exactMatches.length ? exactMatches : tagMatches;
+
+      if (matches.length > 1) {
+        return res.status(409).json({
+          message: 'This trader tag matches multiple merchants. Use the recipient email instead.',
+        });
+      }
+
+      recipientUser = matches[0] || null;
     }
 
     if (!recipientUser) {

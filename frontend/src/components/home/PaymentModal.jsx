@@ -167,7 +167,8 @@ export default function PaymentModal({
                 results.find(
                   (m) =>
                     m.email?.toLowerCase() === query.toLowerCase() ||
-                    m.businessName?.toLowerCase() === query.toLowerCase()
+                    m.businessName?.toLowerCase() === query.toLowerCase() ||
+                    m.traderTag?.toLowerCase() === query.toLowerCase()
                 ) || results[0];
               setResolvedMerchant(exact);
               setRecipientName(
@@ -330,29 +331,24 @@ export default function PaymentModal({
       }`;
 
       let savedTx = null;
-      let isInterMerchantTransfer = false;
 
       // Direct Stockpile Merchant P2P Transfer (Syncs both accounts in MongoDB)
       if (recipientType === "phone") {
-        try {
-          const transferRes = await transferToMerchant({
-            recipientIdentifier: resolvedMerchant?.email || resolvedMerchant?._id || phoneOrTag,
-            amount: numAmount,
-            category: selectedCat?.label || "Credit Repayment",
-            description: narration,
-            pin: pin,
-          });
-          if (transferRes?.success) {
-            savedTx = transferRes.transaction;
-            isInterMerchantTransfer = true;
-          }
-        } catch (trfErr) {
-          console.warn("Direct inter-merchant transfer failed, recording expense locally:", trfErr);
+        const transferRes = await transferToMerchant({
+          recipientIdentifier: resolvedMerchant?.email || resolvedMerchant?._id || phoneOrTag,
+          amount: numAmount,
+          category: selectedCat?.label || "Credit Repayment",
+          description: narration,
+          pin: pin,
+        });
+        if (!transferRes?.success || !transferRes.transaction) {
+          throw new Error("The merchant transfer could not be completed. Please try again.");
         }
+        savedTx = transferRes.transaction;
       }
 
       // External Bank Account Payout
-      if (!savedTx) {
+      if (recipientType === "bank" && !savedTx) {
         try {
           savedTx = await createTransaction({
             type: "Expense",
@@ -402,7 +398,7 @@ export default function PaymentModal({
       setStep(3); // Receipt step
     } catch (err) {
       console.error("Payment execution error:", err);
-      setPinError("Payment failed. Please check your network and try again.");
+      triggerShake(err.message || "Payment failed. Please check your network and try again.");
     } finally {
       setIsSubmitting(false);
     }
