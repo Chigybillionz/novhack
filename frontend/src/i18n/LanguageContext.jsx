@@ -2,12 +2,13 @@ import { createContext, useContext, useEffect, useState } from "react";
 import translations from "./translations";
 
 /**
- * Maps the ids used by language_setting.jsx ("en", "pidgin", "yo", "ig", "ha")
- * to the dictionary keys in translations.js ("English", "Pidgin", ...).
+ * Maps the ids used by language_setting.jsx ("en", "pidgin", "efik", "yo", "ig", "ha")
+ * to the dictionary keys in translations.js ("English", "Pidgin", "Efik", ...).
  */
 export const LANGUAGE_IDS = {
   en: "English",
   pidgin: "Pidgin",
+  efik: "Efik",
   yo: "Yoruba",
   ig: "Igbo",
   ha: "Hausa",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Stockpile Finance ML Engine - Preprocessing Pipeline
-10Alytics Hackathon (Track 2: Sustainable Finance & Financial Inclusion)
+TCC'26 Calabar Build Hackathon (Sustainable Finance & Financial Inclusion)
 ------------------------------------------------------------------------
 Cleans and merges micro-level behavioral credit data (UCI Credit Card)
 with macro-level demand-side (Global Findex) and supply-side (IMF FAS)

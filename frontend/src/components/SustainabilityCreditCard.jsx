@@ -178,7 +178,7 @@ export default function SustainabilityCreditCard({
                 Sustainable Finance Engine
               </div>
               <div style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 500 }}>
-                10Alytics Track 2 • Dual ML Scoring
+                TCC'26 Calabar • Dual ML Scoring
               </div>
             </div>
           </div>
@@ -443,7 +443,7 @@ export default function SustainabilityCreditCard({
           }}
         >
           <span style={{ fontSize: 9.5, color: "#a7f3d0" }}>
-            10Alytics Track 2 Finance Engine
+            TCC'26 Sustainable Finance Engine
           </span>
           <button
             onClick={() => fetchScores(selectedCountry)}

@@ -2,7 +2,7 @@
 
 A modern, high-fidelity financial intelligence, voice-first bookkeeping, and sustainable credit scoring platform tailored for informal merchants, market traders, and micro-enterprises.
 
-Built for the **10Alytics Hackathon — Track 2 (Finance Track)**.
+Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**: AI-powered solutions to solve real local problems.
 
 ---
 
@@ -14,9 +14,10 @@ Built for the **10Alytics Hackathon — Track 2 (Finance Track)**.
 
 ## ✨ Key Features
 
-- **🎙️ Voice-First Trade Recording** - Speak trades in plain English or Nigerian Pidgin; Gemini AI extracts amounts, categories, and credit terms within seconds.
+- **🎙️ Voice-First Trade Recording** - Speak trades in plain English, Nigerian Pidgin, Efik, Yoruba, Igbo, or Hausa; Gemini AI extracts amounts, categories, and credit terms within seconds.
+- **🤖 Voice AI Business Coach ("Ask Your Ledger")** - Tap the mic and ask *"Who owe me money pass?"* or *"How much I gain this week?"* to query live MongoDB sales, debtors, and inventory in English, Pidgin, or Efik.
 - **⚖️ Audited Financial Netting Engine** - Prevents false revenue inflation by netting debt repayments against cash outflow rather than treating recovery as new sales profit.
-- **🌱 Sustainable Finance & Inclusion ML Engine (Track 2)** - Dual-target machine learning system predicting **Credit Readiness** (82.7% accuracy, 0.833 ROC-AUC) and **Sustainability & Resource Efficiency** (0.950 $R^2$, 1.74 MAE).
+- **🌱 Sustainable Finance & Inclusion ML Engine** - Dual-target machine learning system predicting **Credit Readiness** (82.7% accuracy, 0.833 ROC-AUC) and **Sustainability & Resource Efficiency** (0.950 $R^2$, 1.74 MAE).
 - **🌍 Cross-Country Macro Insights** - Fuses World Bank Global Findex (2025) and IMF Financial Access Survey (FAS) across 20 emerging economies to benchmark merchant performance.
 - **📒 Debt & Credit Ledger** - Automated payment reminders, debtor profiling, and credit recovery netting.
 - **📊 Real-Time Financial Health Card** - Dynamic dashboard widget (`SustainabilityCreditCard`) displaying credit tier badges, working capital health, and eco-restocking recommendations.
@@ -42,12 +43,12 @@ novhack/
 │   ├── src/
 │   │   ├── components/                # Dashboard, SustainabilityCreditCard, Pulse, Ledger
 │   │   ├── services/                  # API client services (Transactions, Debtors, Auth)
-│   │   ├── i18n/                      # Multilingual translations (English, Pidgin, Yoruba, Igbo, Hausa)
+│   │   ├── i18n/                      # Multilingual translations (English, Pidgin, Efik, Yoruba, Igbo, Hausa)
 │   │   └── App.jsx                    # Core routing and financial state management
 │   ├── package.json                   # Frontend dependencies
 │   └── vite.config.js                 # Vite build tooling
 │
-├── ml-engine/                         # 10Alytics Track 2 Sustainable Finance ML Engine
+├── ml-engine/                         # TCC'26 Sustainable Finance & Inclusion ML Engine
 │   ├── data/                          # UCI Credit Card (30k rows), Global Findex, IMF FAS
 │   ├── artifacts/                     # Trained models (.joblib), scalers, and country insights (.json)
 │   ├── src/
@@ -72,7 +73,7 @@ novhack/
 - **Backend:** Node.js `>=18.0.0`, Express `^5.0.0`, MongoDB, Mongoose, JWT, Bcrypt
 - **Voice AI:** Google Gemini API (Multilingual audio transcription & entity extraction)
 
-### Machine Learning Engine (Track 2)
+### Machine Learning Engine (TCC'26)
 - **Frameworks:** Python 3.11+, Scikit-Learn, Pandas, NumPy, Joblib
 - **Microservice:** FastAPI, Uvicorn, Pydantic
 - **Datasets:** Kaggle UCI Credit Card (30,000 records), World Bank Global Findex (2025), IMF Financial Access Survey (FAS)
@@ -121,7 +122,7 @@ Start frontend:
 npm run dev
 ```
 
-### 4. ML Engine Setup (Track 2)
+### 4. ML Engine Setup (TCC'26)
 ```bash
 cd ../ml-engine
 pip install -r requirements.txt
@@ -193,7 +194,7 @@ This repository contains a ready-to-use `render.yaml` file:
 
 ---
 
-## 🧠 10Alytics Track 2 ML Engine Performance
+## 🧠 TCC'26 ML Engine Performance
 
 | Model | Target | Algorithm | Key Metrics |
 | --- | --- | --- | --- |

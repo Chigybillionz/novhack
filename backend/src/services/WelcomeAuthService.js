@@ -114,7 +114,7 @@ const updateProfile = async (email, profileData) => {
  * Updates the user's preferred application language
  */
 const updateLanguage = async (email, language) => {
-  const allowed = ['English', 'Pidgin', 'Yoruba', 'Igbo', 'Hausa'];
+  const allowed = ['English', 'Pidgin', 'Efik', 'Yoruba', 'Igbo', 'Hausa'];
   if (!allowed.includes(language)) {
     throw new Error(`Invalid language. Allowed: ${allowed.join(', ')}`);
   }

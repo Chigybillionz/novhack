@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Stockpile Finance ML Engine - Model Training Pipeline
-10Alytics Hackathon (Track 2: Sustainable Finance & Financial Inclusion)
+TCC'26 Calabar Build Hackathon (Sustainable Finance & Financial Inclusion)
 ------------------------------------------------------------------------
 Trains two production-grade models on preprocessed data:
   1. Financial Inclusion & Credit Readiness Classifier (RandomForestClassifier)

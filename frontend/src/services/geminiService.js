@@ -27,6 +27,30 @@ export const transcribeAndAnalyze = async (
   });
 };
 
+/**
+ * Fetches live MongoDB financial, debtor, and inventory snapshot for the AI Business Coach.
+ */
+export const getCoachSnapshot = async (email) => {
+  const qs = email ? `?email=${encodeURIComponent(email)}` : "";
+  return apiClient(`/ai/coach${qs}`, { method: "GET" });
+};
+
+/**
+ * Queries the Voice AI Business Coach ("Ask Your Ledger") using voice audio or text.
+ */
+export const askBusinessCoach = async ({
+  question = "",
+  audioBase64 = null,
+  mimeType = "audio/webm",
+  language = null,
+  email = null,
+}) => {
+  return apiClient("/ai/coach", {
+    method: "POST",
+    body: JSON.stringify({ question, audioBase64, mimeType, language, email }),
+  });
+};
+
 export const generateTextResponse = async (prompt) => {
   try {
     // Phase 3 note: moved to backend, this function isn't used by the app yet.

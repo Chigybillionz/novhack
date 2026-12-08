@@ -115,6 +115,50 @@ export default function Listeng({ onNavigate, businessName }) {
       <Header businessName={businessName} onNavigate={onNavigate} />
 
       <section className="listening-main" aria-labelledby="listening-title">
+        {/* Mode Switcher: Log a Trade vs Ask AI Business Coach */}
+        <div
+          style={{
+            display: 'inline-flex',
+            background: '#e2e8f0',
+            padding: 4,
+            borderRadius: 999,
+            marginBottom: 18,
+            gap: 4,
+          }}
+        >
+          <button
+            type="button"
+            style={{
+              background: '#052e16',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: 999,
+              padding: '6px 14px',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'default',
+            }}
+          >
+            Log a Trade
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate && onNavigate('coach')}
+            style={{
+              background: 'transparent',
+              color: '#1e293b',
+              border: 'none',
+              borderRadius: 999,
+              padding: '6px 14px',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Ask AI Coach
+          </button>
+        </div>
+
         <button 
           className="listening-mic" 
           type="button" 

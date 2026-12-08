@@ -40,7 +40,7 @@ const WelcomeUserSchema = new mongoose.Schema({
   },
   language: {
     type: String,
-    enum: ['English', 'Pidgin', 'Yoruba', 'Igbo', 'Hausa'],
+    enum: ['English', 'Pidgin', 'Efik', 'Yoruba', 'Igbo', 'Hausa'],
     default: 'English'
   },
   resetPinCode: {

@@ -14,6 +14,11 @@ const LANGUAGES = [
     subLabel: "Common Market Language",
   },
   {
+    id: "efik",
+    label: "Efik / Ibibio",
+    subLabel: "Calabar & Cross River Market Language",
+  },
+  {
     id: "yo",
     label: "Yoruba",
     subLabel: "Èdè Yorùbá",

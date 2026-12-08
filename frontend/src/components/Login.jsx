@@ -177,7 +177,7 @@ export default function Login({
                   overflow: "hidden",
                 }}
               >
-                {["English", "Pidgin", "Hausa", "Yoruba", "Igbo"].map((lang) => (
+                {["English", "Pidgin", "Efik", "Hausa", "Yoruba", "Igbo"].map((lang) => (
                   <button
                     key={lang}
                     onClick={() => {

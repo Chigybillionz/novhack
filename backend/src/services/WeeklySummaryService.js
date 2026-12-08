@@ -371,4 +371,5 @@ module.exports = {
   computeWeeklyStats,
   getWeekKey,
   pcmToWav,
+  generateTtsAudio,
 };

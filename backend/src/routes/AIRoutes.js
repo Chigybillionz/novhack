@@ -1,10 +1,21 @@
 const express = require('express');
 const router = express.Router();
-const { transcribeAndAnalyze, getSummaryAudio } = require('../controllers/AIGeminiController');
-const { protect } = require('../middleware/authMiddleware');
+const {
+  transcribeAndAnalyze,
+  getSummaryAudio,
+  getCoachSnapshot,
+  askBusinessCoach,
+} = require('../controllers/AIGeminiController');
+const { protect, protectOrEmail } = require('../middleware/authMiddleware');
 
 // POST /api/ai/analyze-voice
 router.post('/analyze-voice', transcribeAndAnalyze);
+
+// GET /api/ai/coach (live ledger snapshot for Voice AI Business Coach)
+router.get('/coach', protectOrEmail, getCoachSnapshot);
+
+// POST /api/ai/coach (ask your ledger by voice or text)
+router.post('/coach', protectOrEmail, askBusinessCoach);
 
 // GET /api/ai/summary?period=daily|weekly|monthly (protected - uses the
 // logged-in user's transactions)

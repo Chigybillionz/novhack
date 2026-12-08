@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Stockpile Finance ML Engine - FastAPI Prediction & Insights Microservice
-10Alytics Hackathon (Track 2: Sustainable Finance & Financial Inclusion)
+TCC'26 Calabar Build Hackathon (Sustainable Finance & Financial Inclusion)
 ------------------------------------------------------------------------
 Exposes high-performance REST APIs:
   - POST /score-merchant   -> Scores credit readiness and sustainability for a shop/merchant
@@ -34,7 +34,7 @@ MACRO_DRIVERS_PATH = os.path.join(ARTIFACTS_DIR, "macro_drivers.json")
 # Initialize FastAPI App
 app = FastAPI(
     title="Stockpile Sustainable Finance & Financial Inclusion Engine",
-    description="10Alytics Hackathon Track 2 (Finance Track) ML Microservice for Stockpile Shop Management OS.",
+    description="TCC'26 Calabar Build Hackathon ML Microservice for Stockpile Shop Management OS.",
     version="1.0.0",
 )
 
@@ -140,7 +140,7 @@ def health_check():
             "sustainability_regressor": "sustainability_model" in models_cache,
             "countries_covered": len(models_cache.get("country_context", {})),
         },
-        "track": "10Alytics Track 2 (Finance Track)",
+        "track": "TCC'26 Calabar Build Hackathon (AI for Local Problems)",
     }
 
 

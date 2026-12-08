@@ -310,9 +310,39 @@ export default function StoreProfile({
                     value={formData.location}
                     onChange={handleFieldChange("location")}
                     aria-label={t("store_location_label", "Store location")}
-                    placeholder={t("store_location_placeholder", "Type your location")}
+                    placeholder={t("store_location_placeholder", "e.g. Watt Market, Calabar")}
                   />
                   <MapPin size={19} />
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                  {[
+                    "Watt Market, Calabar",
+                    "Marian Market, Calabar",
+                    "Mbukpa Market, Calabar",
+                    "8 Miles Market, Calabar",
+                    "Bogobiri, Calabar",
+                  ].map((hub) => {
+                    const active = formData.location?.toLowerCase() === hub.toLowerCase();
+                    return (
+                      <button
+                        key={hub}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, location: hub }))}
+                        style={{
+                          padding: "4px 10px",
+                          fontSize: 11,
+                          fontWeight: active ? 700 : 600,
+                          borderRadius: 999,
+                          border: active ? "1px solid #15803d" : "1px solid #d1d5db",
+                          background: active ? "#dcfce7" : "#f9fafb",
+                          color: active ? "#166534" : "#374151",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📍 {hub}
+                      </button>
+                    );
+                  })}
                 </div>
               </label>
 

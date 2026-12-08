@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Stockpile Finance ML Engine - Cross-Country Insights Generator
-10Alytics Hackathon (Track 2: Sustainable Finance & Financial Inclusion)
+TCC'26 Calabar Build Hackathon (Sustainable Finance & Financial Inclusion)
 ------------------------------------------------------------------------
 Generates macro- and micro-level analytics:
   1. State of financial inclusion and sustainable finance across studied countries
@@ -106,7 +106,7 @@ def generate_insights():
             top_sustainability_drivers = meta["models"]["sustainability_regressor"]["top_drivers"]
 
     macro_drivers_payload = {
-        "title": "10Alytics Track 2: Macro & Micro Drivers of Sustainable Finance & Inclusion",
+        "title": "TCC'26 Calabar: Macro & Micro Drivers of Sustainable Finance & Inclusion",
         "key_findings": [
             {
                 "pillar": "Financial Access Drivers",

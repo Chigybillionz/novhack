@@ -9,6 +9,8 @@ import {
   PiggyBank,
   PlusCircle,
   Mic,
+  Sparkles,
+  ChevronRight,
 } from 'lucide-react';
 
 export default function QuickActionsGrid({
@@ -206,6 +208,55 @@ export default function QuickActionsGrid({
           </button>
         ))}
       </div>
+
+      {/* ── Voice AI Business Coach Banner ("Ask Your Ledger") ── */}
+      <button
+        type="button"
+        onClick={() => onNavigate && onNavigate('coach')}
+        style={{
+          marginTop: 12,
+          width: '100%',
+          background: 'linear-gradient(135deg, #064e3b 0%, #052e16 100%)',
+          border: '1px solid rgba(52, 211, 153, 0.35)',
+          borderRadius: 18,
+          padding: '12px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          cursor: 'pointer',
+          boxShadow: '0 6px 16px rgba(5, 46, 22, 0.16)',
+          color: '#ffffff',
+          textAlign: 'left',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 12,
+              background: 'rgba(16, 185, 129, 0.22)',
+              border: '1px solid rgba(52, 211, 153, 0.4)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Sparkles size={18} color="#34d399" />
+          </div>
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#ffffff' }}>
+              Ask AI Business Coach
+            </div>
+            <div style={{ fontSize: 11, color: '#a7f3d0', fontWeight: 500 }}>
+              &ldquo;Who owe me money pass?&rdquo; • Live MongoDB Ledger
+            </div>
+          </div>
+        </div>
+        <ChevronRight size={18} color="#6ee7b7" />
+      </button>
     </section>
   );
 }

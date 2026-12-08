@@ -1,9 +1,10 @@
-import { Home, Mic2, History, CreditCard, PiggyBank, User, ChevronLeft, ChevronRight } from "lucide-react";
+import { Home, Mic2, Sparkles, History, CreditCard, PiggyBank, User, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "../../i18n/LanguageContext";
 
 const NAV_ITEMS = [
   { key: "home", labelKey: "nav_home", defaultLabel: "Home", target: "home", Icon: Home },
   { key: "pulse", labelKey: "nav_pulse", defaultLabel: "Voice Pulse", target: "listeng", Icon: Mic2 },
+  { key: "coach", labelKey: "nav_coach", defaultLabel: "AI Coach", target: "coach", Icon: Sparkles },
   { key: "history", labelKey: "nav_history", defaultLabel: "History", target: "history", Icon: History },
   { key: "credit", labelKey: "nav_credit", defaultLabel: "Debtors", target: "credit", Icon: CreditCard },
   { key: "savings", labelKey: "nav_savings", defaultLabel: "Savings Advisor", target: "savings_plan", Icon: PiggyBank },

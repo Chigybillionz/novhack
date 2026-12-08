@@ -3,6 +3,7 @@ const dns = require('dns');
 dns.setDefaultResultOrder('ipv4first');
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { getSummary } = require("../services/WeeklySummaryService");
+const { buildMerchantSnapshot, answerMerchantQuestion } = require("../services/CoachService");
 const Transaction = require("../models/Transaction");
 const WelcomeUser = require("../models/WelcomeUser");
 const { extractAmountFromTranscript } = require("../utils/amountExtractor");
@@ -73,8 +74,8 @@ function makeModel(modelName) {
 }
 
 function buildAnalysisPrompt() {
-  return `You are analyzing audio spoken by a Nigerian market merchant or trader.
-The merchant may speak Nigerian English, Nigerian Pidgin, Yoruba, Hausa, or Igbo.
+  return `You are analyzing audio spoken by a Nigerian market merchant or trader (including markets in Calabar such as Watt Market and Marian Market).
+The merchant may speak Nigerian English, Nigerian Pidgin, Efik / Ibibio, Yoruba, Hausa, or Igbo.
 
 CRITICAL INSTRUCTION: If the audio is empty, silent, contains only background noise, or contains NO spoken words whatsoever, you MUST respond immediately with:
 {
@@ -108,13 +109,13 @@ If the transaction is a credit sale (e.g. "I gave Ibrahim 2 cartons of Indomie o
 }
 
 Rules:
-- transcript: Mandatory. Provide the exact or closest phonetic words spoken in English, Pidgin, Yoruba, Hausa, or Igbo.
+- transcript: Mandatory. Provide the exact or closest phonetic words spoken in English, Pidgin, Efik/Ibibio, Yoruba, Hausa, or Igbo.
 - type: Must be "Income", "Expense", "CREDIT", or "UNKNOWN_AMOUNT".
   - Use "Income" for sales, goods sold, money received, revenue.
   - Use "Expense" for purchases, supplies, transport, fuel, bills.
   - Use "CREDIT" if a customer owes money, bought on credit, or will pay later.
   - Use "UNKNOWN_AMOUNT" if no monetary amount or trade price was spoken.
-- amount: IMPORTANT: Return a strict integer number (e.g. 5000, 10000). Convert spoken words ("five thousand", "ten thousand", "two million", "dubu biyar", "egberun marun", "puku ise"), abbreviations ("5k", "10k", "20k"), and currency mentions ("₦5000", "5000 naira") into numbers. If no amount was mentioned, set amount to 0 and type to "UNKNOWN_AMOUNT".
+- amount: IMPORTANT: Return a strict integer number (e.g. 5000, 10000). Convert spoken words ("five thousand", "ten thousand", "two million", "tọsin duọp", "tọsin ition", "dubu biyar", "egberun marun", "puku ise"), abbreviations ("5k", "10k", "20k"), and currency mentions ("₦5000", "5000 naira") into numbers. If no amount was mentioned, set amount to 0 and type to "UNKNOWN_AMOUNT".
 - description: Brief summary of what was bought/sold/owed.
 - category: One of ["Dry Goods", "Grains", "Produce", "Textiles", "Electronics", "Transport", "Utilities", "Other"].
 - creditDetails: ONLY include this if type is "CREDIT". Include customerName and dueDate (in YYYY-MM-DD if mentioned, otherwise null).
@@ -129,7 +130,9 @@ Examples of Nigerian Expressions:
 - "Chidinma bought something" -> transcript: "Chidinma bought something", amount: 0, type: "UNKNOWN_AMOUNT", description: "bought something"
 - "Mo ta aso ni egberun marun" -> transcript: "Mo ta aso ni egberun marun", amount: 5000, type: "Income", description: "aso (cloth)"
 - "Na sayar da shinkafa dubu biyar" -> transcript: "Na sayar da shinkafa dubu biyar", amount: 5000, type: "Income", description: "shinkafa (rice)"
-- "E rere m akwa puku ise" -> transcript: "E rere m akwa puku ise", amount: 5000, type: "Income", description: "akwa (cloth)"`;
+- "E rere m akwa puku ise" -> transcript: "E rere m akwa puku ise", amount: 5000, type: "Income", description: "akwa (cloth)"
+- "Mma nyam garri ke tọsin duọp" -> transcript: "Mma nyam garri ke tọsin duọp", amount: 10000, type: "Income", description: "Sold garri (Efik)"
+- "Ekem akama mi tọsin ition" -> transcript: "Ekem akama mi tọsin ition", amount: 5000, type: "CREDIT", description: "Customer debt (Efik)", creditDetails: { "customerName": "Ekem", "dueDate": null }`;
 }
 
 /** Build a compact, structured error the frontend can reason about. */
@@ -386,7 +389,46 @@ const getSummaryAudio = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/ai/coach
+ * Protected: returns live MongoDB financial, debtor, and inventory snapshot for the AI Coach UI.
+ */
+const getCoachSnapshot = async (req, res) => {
+  try {
+    const snapshot = await buildMerchantSnapshot(req.user.id);
+    return res.status(200).json({ snapshot });
+  } catch (error) {
+    console.error("Error in getCoachSnapshot:", error);
+    return res.status(500).json({ error: error.message || "Failed to load ledger snapshot" });
+  }
+};
+
+/**
+ * POST /api/ai/coach
+ * Protected: answers a merchant's voice or text question using live MongoDB records.
+ */
+const askBusinessCoach = async (req, res) => {
+  try {
+    const { question, audioBase64, mimeType = "audio/webm", language } = req.body || {};
+    const result = await answerMerchantQuestion({
+      userId: req.user.id,
+      question,
+      audioBase64,
+      mimeType,
+      languageOverride: language || null,
+      geminiRunner: generateWithQuotaHandling,
+    });
+    return res.status(200).json(result);
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    console.error("Error in askBusinessCoach:", error);
+    return res.status(statusCode).json({ error: error.message || "Failed to ask AI Business Coach" });
+  }
+};
+
 module.exports = {
   transcribeAndAnalyze,
   getSummaryAudio,
+  getCoachSnapshot,
+  askBusinessCoach,
 };

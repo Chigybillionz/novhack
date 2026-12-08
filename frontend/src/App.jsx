@@ -19,6 +19,7 @@ import History from "./components/history";
 import Credit from "./components/credit";
 import SavingsPlan from "./components/savings/SavingsPlan";
 import WeeklyPulse from "./components/pulse/weekly_pulse";
+import VoiceCoach from "./components/coach/VoiceCoach";
 import Profile from "./components/profile";
 import StoreProfile from "./components/StoreProfile";
 import InventoryAlert from "./components/InventoryAlert";
@@ -60,6 +61,7 @@ const PATHS = {
   credit: "/credit",
   savings_plan: "/savings-plan",
   weekly_pulse: "/weekly-pulse",
+  coach: "/coach",
   profile: "/profile",
   storeProfile: "/store-profile",
   inventoryAlert: "/inventory-alerts",
@@ -565,6 +567,18 @@ function App() {
               onNavigate={handleNavigate}
               businessName={businessName}
               initialPeriod={location.state?.period}
+            />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path={PATHS.coach}
+        element={
+          <RequireAuth>
+            <VoiceCoach
+              onNavigate={handleNavigate}
+              businessName={businessName}
+              email={email}
             />
           </RequireAuth>
         }

@@ -1,5 +1,5 @@
 # Stockpile Sustainable Finance & Financial Inclusion ML Engine
-## 10Alytics Hackathon — Track 2 (Finance Track)
+## TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)
 
 A production-ready machine learning engine integrated into **Stockpile**, the voice-first informal commerce trading OS. Designed to solve the dual challenges of **Financial Inclusion** (bridging unbanked merchants into formal credit) and **Sustainable Finance** (incentivizing resource efficiency, working capital discipline, and low-waste restocking).
 

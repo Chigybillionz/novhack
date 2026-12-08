@@ -214,7 +214,7 @@ export const SustainabilityCreditCard: React.FC<SustainabilityCreditCardProps> =
               Sustainable Finance & Credit Engine
             </div>
             <div style={{ fontSize: 10, color: "#a7f3d0", fontWeight: 500 }}>
-              10Alytics Track 2 • Dual ML Scoring
+              TCC'26 Calabar • Dual ML Scoring
             </div>
           </div>
         </div>
@@ -479,7 +479,7 @@ export const SustainabilityCreditCard: React.FC<SustainabilityCreditCardProps> =
         }}
       >
         <span style={{ fontSize: 10, color: "#a7f3d0" }}>
-          Engineered for 10Alytics Track 2
+          Engineered for TCC'26 Calabar
         </span>
         <button
           onClick={() => fetchScores(selectedCountry)}

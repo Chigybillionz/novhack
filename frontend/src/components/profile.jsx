@@ -280,6 +280,7 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
   const LANGUAGE_LABELS = {
     en: "English",
     pidgin: "Pidgin English",
+    efik: "Efik / Ibibio",
     yo: "Yoruba",
     ig: "Igbo",
     ha: "Hausa",
