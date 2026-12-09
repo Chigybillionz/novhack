@@ -44,6 +44,8 @@ export default function Analysing({ onNavigate, businessName }) {
   const { t } = useLanguage();
   const [analysisStatus, setAnalysisStatus] = useState('analyzing'); // 'analyzing' | 'success' | 'error' | 'quota_error'
   const [quotaRetrySec, setQuotaRetrySec] = useState(null);
+  // Shown when the first request lands on a slept backend / cold model.
+  const [showWarmupHint, setShowWarmupHint] = useState(false);
 
   // Guard against duplicate analysis runs. React StrictMode (dev) mounts,
   // unmounts and remounts effects once, which previously fired TWO
@@ -54,12 +56,17 @@ export default function Analysing({ onNavigate, businessName }) {
     if (!onNavigate) return undefined;
 
     let isMounted = true;
-    // Generous safety timeout (60s) strictly for completely dead/hanging connections
+    // The server now caps speech-to-text and each model call, so a healthy
+    // request always answers well inside this budget.
     const timeoutId = setTimeout(() => {
       if (isMounted && analysisStatus === 'analyzing') {
         setAnalysisStatus('error');
       }
-    }, 60000);
+    }, 50000);
+
+    const warmupHintId = setTimeout(() => {
+      if (isMounted) setShowWarmupHint(true);
+    }, 4000);
 
     const analyzeAudio = async () => {
       const audioBase64 = location.state?.audioBase64;
@@ -143,6 +150,7 @@ export default function Analysing({ onNavigate, businessName }) {
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
+      clearTimeout(warmupHintId);
     };
   }, [onNavigate, location.state]);
 
@@ -190,6 +198,13 @@ export default function Analysing({ onNavigate, businessName }) {
             <>
               <h1 id="analysing-title">{t('analysing_title')}</h1>
               <p>{t('analysing_copy')}</p>
+
+              {showWarmupHint && (
+                <p style={{ color: '#6b7280', fontSize: 13, marginTop: 8 }}>
+                  Still working — the first analysis after a break can take a few extra
+                  seconds while the service wakes up. Please keep this screen open.
+                </p>
+              )}
 
               <div className="analysing-skeletons" aria-hidden="true">
                 <span className="analysing-skeleton analysing-skeleton-wide">

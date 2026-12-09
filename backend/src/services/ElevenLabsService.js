@@ -80,7 +80,9 @@ async function transcribeAudio(audioBase64, mimeType = "audio/webm") {
       method: "POST",
       headers: { "xi-api-key": apiKey() },
       body: form,
-      signal: AbortSignal.timeout(30000),
+      // Keep STT short: if the provider is slow we prefer Gemini's fallback
+      // over leaving the merchant waiting on the analysis screen.
+      signal: AbortSignal.timeout(15000),
     });
   } catch (error) {
     throw serviceError(`ElevenLabs STT request failed: ${error.message}`, 502);

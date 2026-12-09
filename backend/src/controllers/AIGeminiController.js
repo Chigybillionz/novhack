@@ -32,6 +32,16 @@ const genAI = new GoogleGenerativeAI(
 const CACHE_MAX_ENTRIES = 50;
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
+// Hard ceiling per Gemini call. Without this the SDK can hang on a stalled
+// socket and the merchant's recording screen sits on "analyzing" for minutes.
+const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || "15000", 10);
+
+if (!elevenConfigured()) {
+  console.warn(
+    "[ai] ELEVENLABS_API_KEY is not set — voice analysis will upload raw audio to Gemini instead of a transcript (slower and quota-heavy)."
+  );
+}
+
 const analysisCache = new Map(); // payloadHash -> { data, createdAt }
 const inFlightRequests = new Map(); // payloadHash -> Promise<analysis>
 
@@ -69,12 +79,15 @@ function hashPayload(audioBase64, mimeType) {
 }
 
 function makeModel(modelName) {
-  return genAI.getGenerativeModel({ 
-    model: modelName,
-    generationConfig: {
-      temperature: 0.1
-    }
-  });
+  return genAI.getGenerativeModel(
+    {
+      model: modelName,
+      generationConfig: {
+        temperature: 0.1,
+      },
+    },
+    { timeout: GEMINI_TIMEOUT_MS }
+  );
 }
 
 function buildAnalysisPrompt(transcript = null) {
@@ -194,7 +207,9 @@ async function generateWithQuotaHandling(promptParts) {
   const primaryModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
   const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-latest";
 
-  const candidateModels = [primaryModel, fallbackModel, "gemini-3.5-flash", "gemini-3.7-flash"];
+  // Two attempts maximum: each one is bounded by GEMINI_TIMEOUT_MS, so the
+  // worst case stays inside the analysis screen's own wait budget.
+  const candidateModels = [primaryModel, fallbackModel];
   const models = candidateModels.filter((v, i, a) => v && a.indexOf(v) === i);
 
   for (let i = 0; i < models.length; i += 1) {
@@ -362,11 +377,15 @@ const transcribeAndAnalyze = async (req, res) => {
       inFlightRequests.delete(payloadHash);
     }
 
-    // Only cache successful, parseable results.
-    analysisCache.set(payloadHash, { data, createdAt: Date.now() });
-    if (analysisCache.size > CACHE_MAX_ENTRIES) {
-      const oldestKey = analysisCache.keys().next().value;
-      analysisCache.delete(oldestKey);
+    // Cache only results we can trust: a transcript produced by a real STT
+    // engine. Gemini-only results are not cached — a model can invent a trade
+    // out of silence, and replaying that for 10 minutes would poison the ledger.
+    if (data.sttProvider === "elevenlabs") {
+      analysisCache.set(payloadHash, { data, createdAt: Date.now() });
+      if (analysisCache.size > CACHE_MAX_ENTRIES) {
+        const oldestKey = analysisCache.keys().next().value;
+        analysisCache.delete(oldestKey);
+      }
     }
 
     return res.status(200).json(data);

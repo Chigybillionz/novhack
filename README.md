@@ -8,7 +8,7 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 ## 📱 Overview
 
-**Stockpile** bridges informal African market commerce into the formal financial ecosystem. Traditional accounting apps fail in open-air markets because traders cannot type while measuring goods or haggling. Stockpile solves this with hands-free **AI voice trade logging** (via Google Gemini), an **audited financial netting engine**, and an advanced **Sustainable Finance & Financial Inclusion ML Engine** that scores creditworthiness and resource efficiency using micro-behavioral and macro-economic data.
+**Stockpile** bridges informal African market commerce into the formal financial ecosystem. Traditional accounting apps fail in open-air markets because traders cannot type while measuring goods or haggling. Stockpile solves this with hands-free **AI voice trade logging** (via Google Gemini), an **audited financial netting engine**, and a **transparent credit readiness score** computed only from the merchant's own recorded sales, expenses and cash.
 
 ---
 
@@ -17,10 +17,9 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 - **🎙️ Voice-First Trade Recording** - Speak trades in plain English, Nigerian Pidgin, Efik, Yoruba, Igbo, or Hausa; Gemini AI extracts amounts, categories, and credit terms within seconds.
 - **🤖 Voice AI Business Coach ("Ask Your Ledger")** - Tap the mic and ask *"Who owe me money pass?"* or *"How much I gain this week?"* to query live MongoDB sales, debtors, and inventory in English, Pidgin, or Efik.
 - **⚖️ Audited Financial Netting Engine** - Prevents false revenue inflation by netting debt repayments against cash outflow rather than treating recovery as new sales profit.
-- **🌱 Sustainable Finance & Inclusion ML Engine** - Dual-target machine learning system predicting **Credit Readiness** (82.7% accuracy, 0.833 ROC-AUC) and **Sustainability & Resource Efficiency** (0.950 $R^2$, 1.74 MAE).
-- **🌍 Cross-Country Macro Insights** - Fuses World Bank Global Findex (2025) and IMF Financial Access Survey (FAS) across 20 emerging economies to benchmark merchant performance.
+- **🎯 Transparent Credit Readiness** - A 0–100 score built from ledger activity, income-to-expense coverage, recording consistency and cash buffer. Every point is explainable to the merchant and to a lender — no black-box model.
 - **📒 Debt & Credit Ledger** - Automated payment reminders, debtor profiling, and credit recovery netting.
-- **📊 Real-Time Financial Health Card** - Dynamic dashboard widget (`SustainabilityCreditCard`) displaying credit tier badges, working capital health, and eco-restocking recommendations.
+- **📊 Real-Time Financial Health Card** - Dashboard widget (`SustainabilityCreditCard`) showing credit tier, record consistency, income vs expenses and concrete next steps to raise the score.
 - **🔐 Enterprise-Grade Security** - Trade PIN authorization, JWT session tokens, and strict GDPR/NDPR data portability and deletion controls.
 
 ---
@@ -31,9 +30,9 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 novhack/
 ├── backend/                           # Node.js + Express REST API
 │   ├── src/
-│   │   ├── controllers/               # Auth, Transactions, Debtors, Products, AI, Savings
+│   │   ├── controllers/               # Auth, Transactions, Debtors, AI, Savings
 │   │   ├── middleware/                # JWT authentication and request validation
-│   │   ├── models/                    # Mongoose schemas (User, Transaction, Debtor, Product)
+│   │   ├── models/                    # Mongoose schemas (User, Transaction, Debtor)
 │   │   ├── routes/                    # API endpoints (/api/transactions, /api/debtors, etc.)
 │   │   └── utils/                     # Audited financial engine calculation utilities
 │   ├── package.json                   # Backend dependencies & Node engine definition
@@ -48,17 +47,6 @@ novhack/
 │   ├── package.json                   # Frontend dependencies
 │   └── vite.config.js                 # Vite build tooling
 │
-├── ml-engine/                         # TCC'26 Sustainable Finance & Inclusion ML Engine
-│   ├── data/                          # UCI Credit Card (30k rows), Global Findex, IMF FAS
-│   ├── artifacts/                     # Trained models (.joblib), scalers, and country insights (.json)
-│   ├── src/
-│   │   ├── preprocess.py              # Behavioral feature engineering & macro context fusion
-│   │   ├── train.py                   # Dual-target model training (RandomForest Classifier & Regressor)
-│   │   ├── insights.py                # Cross-country inclusion & sustainability analytics
-│   │   └── predict_service.py         # FastAPI microservice (/score-merchant, /country-insights)
-│   ├── requirements.txt               # Python ML & FastAPI dependencies
-│   └── README.md                      # Detailed ML architecture documentation
-│
 ├── render.yaml                        # Infrastructure-as-Code Blueprint for Render cloud hosting
 ├── README.md                          # Project documentation
 └── .gitignore                         # Git exclusion rules
@@ -71,12 +59,7 @@ novhack/
 ### Web & API
 - **Frontend:** React `^19.0.0`, Vite, TailwindCSS, Lucide React, React Router DOM
 - **Backend:** Node.js `>=18.0.0`, Express `^5.0.0`, MongoDB, Mongoose, JWT, Bcrypt
-- **Voice AI:** Google Gemini API (Multilingual audio transcription & entity extraction)
-
-### Machine Learning Engine (TCC'26)
-- **Frameworks:** Python 3.11+, Scikit-Learn, Pandas, NumPy, Joblib
-- **Microservice:** FastAPI, Uvicorn, Pydantic
-- **Datasets:** Kaggle UCI Credit Card (30,000 records), World Bank Global Findex (2025), IMF Financial Access Survey (FAS)
+- **Voice AI:** ElevenLabs Scribe (speech-to-text) with Google Gemini audio analysis and fallback
 
 ---
 
@@ -99,6 +82,9 @@ PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret_key
 GEMINI_API_KEY=your_gemini_api_key
+# Optional but recommended: without it, voice recordings go to Gemini as raw
+# audio (slower, quota-heavy) instead of being transcribed first.
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
 ```
 Start backend:
 ```bash
@@ -113,7 +99,6 @@ npm install
 Create a `.env.local` file in `frontend/`:
 ```env
 VITE_API_URL=http://localhost:5000/api
-VITE_ML_API_URL=http://localhost:8000
 VITE_GEMINI_API_KEY=your_gemini_api_key
 VITE_APP_NAME=Stockpile
 ```
@@ -121,17 +106,6 @@ Start frontend:
 ```bash
 npm run dev
 ```
-
-### 4. ML Engine Setup (TCC'26)
-```bash
-cd ../ml-engine
-pip install -r requirements.txt
-python src/preprocess.py
-python src/train.py
-python src/insights.py
-python src/predict_service.py
-```
-FastAPI runs on `http://localhost:8000` (Interactive Swagger Docs at `http://localhost:8000/docs`).
 
 ---
 
@@ -190,22 +164,22 @@ This repository contains a ready-to-use `render.yaml` file:
 1. In your Render Dashboard, click **New +** ➔ **Blueprint**.
 2. Select your `Chigybillionz/novhack` repository.
 3. Render automatically reads `render.yaml`, configures the `backend` root directory, build/start commands, and health checks.
-4. Input your `MONGO_URI` and `GEMINI_API_KEY` when prompted and click **Apply**.
+4. Input your `MONGO_URI`, `GEMINI_API_KEY` and (optionally) `ELEVENLABS_API_KEY` when prompted and click **Apply**.
 
 ---
 
-## 🧠 TCC'26 ML Engine Performance
+## 🎯 Credit Readiness Scoring
 
-| Model | Target | Algorithm | Key Metrics |
-| --- | --- | --- | --- |
-| **Financial Inclusion Classifier** | Credit Readiness (0 or 1) | `RandomForestClassifier` (200 trees, balanced) | **ROC-AUC: 0.8327**, **Accuracy: 82.7%**, **Precision: 87.8%**, **Recall: 89.1%**, **F1: 0.8843** |
-| **Sustainability Regressor** | Resource Efficiency (0 - 100) | `RandomForestRegressor` (150 trees) | **$R^2$: 0.9501**, **MAE: 1.74 pts**, **RMSE: 2.21 pts** |
+The score lives in `frontend/src/services/creditProfile.js` and is derived purely from the merchant's ledger:
 
-### API Endpoints:
-- `POST /score-merchant` - Scores credit readiness, capital utilization, and sustainability with custom green financing recommendations.
-- `GET /country-insights` - Returns inclusion and sustainability benchmarks across 20 emerging economies.
-- `GET /drivers` - Statistical correlations and policy recommendations for informal commerce.
-- `GET /health` - Microservice health status.
+| Component | Weight | What it rewards |
+| --- | --- | --- |
+| Recording activity | 30 | More recorded entries, up to 15 |
+| Income vs expenses | 30 | Income covering expenses (coverage ratio) |
+| Record consistency | 25 | Days with at least one entry in the last 30 days |
+| Cash buffer | 15 | Positive available cash relative to spending |
+
+Scores above 80 read as *Prime Creditworthy*, 60–79 *Credit Ready*, 40–59 *Building History*, below 40 *Early History*. The label is explicitly indicative — it never claims a lender has approved credit.
 
 ---
 

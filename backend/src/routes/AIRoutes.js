@@ -8,8 +8,8 @@ const {
 } = require('../controllers/AIGeminiController');
 const { protect, protectOrEmail } = require('../middleware/authMiddleware');
 
-// POST /api/ai/analyze-voice
-router.post('/analyze-voice', transcribeAndAnalyze);
+// POST /api/ai/analyze-voice (protected - each call spends shared AI quota)
+router.post('/analyze-voice', protect, transcribeAndAnalyze);
 
 // GET /api/ai/coach (live ledger snapshot for Voice AI Business Coach)
 router.get('/coach', protectOrEmail, getCoachSnapshot);
