@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Bell, Check, CheckCheck, Trash2, Package, AlertTriangle, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, Trash2, Package, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   getNotifications,
@@ -7,7 +7,6 @@ import {
   markAsRead,
   markAllAsRead,
   deleteNotification,
-  generateSummary,
 } from '../../services/notificationService';
 
 function timeAgo(dateStr, t) {
@@ -22,10 +21,6 @@ function timeAgo(dateStr, t) {
   const days = Math.floor(hours / 24);
   if (days < 7) return t ? t("notif_days_ago", { days: days }) : `${days}d ago`;
   return date.toLocaleDateString('en-NG', { month: 'short', day: 'numeric' });
-}
-
-function formatCurrency(n) {
-  return `₦${Math.round(n || 0).toLocaleString('en-NG')}`;
 }
 
 export default function NotificationBell() {
@@ -79,46 +74,6 @@ export default function NotificationBell() {
     const interval = setInterval(fetchUnreadCount, 60000);
     return () => clearInterval(interval);
   }, []);
-
-  // Client-side daily summary timer
-  useEffect(() => {
-    const checkScheduledSummary = () => {
-      try {
-        const settings = JSON.parse(localStorage.getItem('inventoryAlertSettings') || '{}');
-        if (!settings.dailySummary) return;
-
-        const summaryTime = settings.dailySummaryTime || '18:00';
-        const today = new Date().toISOString().split('T')[0];
-        const lastGenerated = localStorage.getItem('lastSummaryGenerated');
-
-        // Already generated today
-        if (lastGenerated === today) return;
-
-        const now = new Date();
-        const [hours, minutes] = summaryTime.split(':').map(Number);
-        const scheduledTime = new Date();
-        scheduledTime.setHours(hours, minutes, 0, 0);
-
-        // If current time is past the scheduled time and we haven't generated today
-        if (now >= scheduledTime) {
-          localStorage.setItem('lastSummaryGenerated', today);
-          generateSummary()
-            .then(() => {
-              fetchUnreadCount();
-              if (isOpen) fetchNotifications();
-            })
-            .catch((err) => console.error('Auto summary generation failed:', err));
-        }
-      } catch (e) {
-        // Ignore parse errors
-      }
-    };
-
-    // Check immediately on mount, then every minute
-    checkScheduledSummary();
-    const timer = setInterval(checkScheduledSummary, 60000);
-    return () => clearInterval(timer);
-  }, [isOpen]);
 
   async function fetchUnreadCount() {
     try {
@@ -195,52 +150,6 @@ export default function NotificationBell() {
         handleMarkAsRead(notification._id);
       }
     }
-  }
-
-  function renderSummaryData(data) {
-    if (!data || !data.totalProducts) return null;
-
-    return (
-      <div className="notification-summary-data">
-        <div className="notification-summary-stats">
-          <div className="notification-stat">
-            <span className="notification-stat-label">{t("notif_stat_products")}</span>
-            <span className="notification-stat-value">{data.totalProducts}</span>
-          </div>
-          <div className="notification-stat">
-            <span className="notification-stat-label">{t("notif_stat_units")}</span>
-            <span className="notification-stat-value">{data.totalUnits?.toLocaleString()}</span>
-          </div>
-          <div className="notification-stat">
-            <span className="notification-stat-label">{t("notif_stat_value")}</span>
-            <span className="notification-stat-value">{formatCurrency(data.totalStockValue)}</span>
-          </div>
-          <div className="notification-stat">
-            <span className="notification-stat-label">{t("notif_stat_low_stock")}</span>
-            <span className="notification-stat-value" style={{ color: data.lowStockCount > 0 ? '#ef4444' : '#16a34a' }}>
-              {data.lowStockCount === 1 ? t("notif_item", { count: data.lowStockCount }) : t("notif_items", { count: data.lowStockCount })}
-            </span>
-          </div>
-        </div>
-
-        {data.lowStockItems && data.lowStockItems.length > 0 && (
-          <div className="notification-low-stock">
-            <h4>
-              <AlertTriangle size={14} />
-              {t("notif_low_stock_title")}
-            </h4>
-            <ul>
-              {data.lowStockItems.map((item, i) => (
-                <li key={i}>
-                  <span className="notification-item-name">{item.name}</span>
-                  <span className="notification-item-qty">{t("notif_items_left", { count: item.quantityInStock })}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    );
   }
 
   return (
@@ -333,19 +242,13 @@ export default function NotificationBell() {
                       <div className="notification-item-icon">
                         {notification.type === 'daily_summary' ? (
                           <Package size={18} />
-                        ) : notification.type === 'low_stock' ? (
-                          <AlertTriangle size={18} />
                         ) : (
                           <Bell size={18} />
                         )}
                       </div>
                       <div className="notification-item-content">
-                        <h4>{notification.type === 'daily_summary' ? t("notif_daily_summary_title") : notification.title}</h4>
-                        <p>
-                          {notification.type === 'daily_summary' && notification.data?.totalProducts !== undefined
-                            ? t("notif_daily_summary_msg", { products: notification.data.totalProducts, units: (notification.data.totalUnits || 0).toLocaleString() })
-                            : notification.message}
-                        </p>
+                        <h4>{notification.title}</h4>
+                        <p>{notification.message}</p>
                         <span className="notification-item-time">{timeAgo(notification.createdAt, t)}</span>
                       </div>
                       <div className="notification-item-actions">
@@ -360,9 +263,6 @@ export default function NotificationBell() {
                       </div>
                     </div>
 
-                    {expandedId === notification._id && notification.data && (
-                      renderSummaryData(notification.data)
-                    )}
                   </div>
                 ))
               )}

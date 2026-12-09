@@ -29,7 +29,11 @@ export const apiClient = async (endpoint, options = {}) => {
       if (response.status === 401) {
         localStorage.removeItem('token');
       }
-      const error = new Error(data.error || data.message || 'API request failed');
+      const fallbackMessage =
+        response.status === 404
+          ? 'This action is not available on the server yet (404). The backend needs to be redeployed.'
+          : `API request failed (${response.status})`;
+      const error = new Error(data.error || data.message || fallbackMessage);
       error.status = response.status;
       if (data.retryAfterSec) error.retryAfterSec = data.retryAfterSec;
       const retryAfterHeader = response.headers?.get?.('retry-after');

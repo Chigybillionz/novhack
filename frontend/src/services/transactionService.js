@@ -20,6 +20,16 @@ export const getTransactions = async () => {
 };
 
 /**
+ * Erases a transaction that was added by mistake.
+ * The backend only allows this within 24 hours of recording it.
+ */
+export const deleteTransaction = async (transactionId) => {
+  return apiClient(`/transactions/${transactionId}`, {
+    method: 'DELETE',
+  });
+};
+
+/**
  * Look up other Stockpile merchants by store tag, name, or email
  */
 export const lookupMerchant = async (query) => {

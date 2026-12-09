@@ -4,7 +4,6 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const Transaction = require('../src/models/Transaction');
-const Product = require('../src/models/Product');
 const { signup, getProfileMetrics } = require('../src/services/WelcomeAuthService');
 
 async function runProfileMetricsTests() {
@@ -24,7 +23,6 @@ async function runProfileMetricsTests() {
   const emptyMetrics = await getProfileMetrics(user._id);
   console.log('Empty metrics:', JSON.stringify(emptyMetrics, null, 2));
   console.assert(emptyMetrics.weeklyGrowth === 0, 'New user growth should be 0%');
-  console.assert(emptyMetrics.lowStockCount === 0, 'New user should have 0 low stock items');
   console.assert(emptyMetrics.currentWeekIncome === 0, 'New user current week income should be 0');
   console.assert(emptyMetrics.previousWeekIncome === 0, 'New user previous week income should be 0');
   console.log('PASS: New user shows 0% growth and 0 alerts');
@@ -69,25 +67,7 @@ async function runProfileMetricsTests() {
   console.assert(growthMetrics.weeklyGrowth === 25, `Growth should be 25%, got ${growthMetrics.weeklyGrowth}%`);
   console.log('PASS: Weekly growth correctly calculated as 25%');
 
-  // 6. Add products with low stock
-  console.log('\n--- Test 6: Add products with varying stock levels ---');
-  await Product.create([
-    { user: user._id, name: 'Rice (50kg)', category: 'Grains', price: 25000, quantityInStock: 3, lowStockThreshold: 10 },
-    { user: user._id, name: 'Palm Oil (25L)', category: 'Oil', price: 15000, quantityInStock: 8, lowStockThreshold: 10 },
-    { user: user._id, name: 'Sugar (1kg)', category: 'Sweeteners', price: 800, quantityInStock: 50, lowStockThreshold: 10 },
-    { user: user._id, name: 'Garri (25kg)', category: 'Grains', price: 8000, quantityInStock: 2, lowStockThreshold: 5 },
-  ]);
-  console.log('Added 4 products: 3 low stock, 1 healthy stock');
-
-  // 7. Verify low stock count
-  console.log('\n--- Test 7: Verify low stock alerts ---');
-  const stockMetrics = await getProfileMetrics(user._id);
-  console.log('Stock metrics:', JSON.stringify(stockMetrics, null, 2));
-  console.assert(stockMetrics.lowStockCount === 3, `Low stock count should be 3, got ${stockMetrics.lowStockCount}`);
-  console.assert(stockMetrics.lowStockItems.length <= 5, 'Should return at most 5 low stock items');
-  console.log('PASS: Inventory alerts correctly identifies 3 low stock products');
-
-  // 8. Test with only current week data (no previous week → 100% growth)
+  // 6. Test with only current week data (no previous week → 100% growth)
   console.log('\n--- Test 8: Test negative growth scenario ---');
   // Add a large previous week transaction to make growth negative
   const prevWeekDateLate = new Date(currentWeekStart);
@@ -102,7 +82,7 @@ async function runProfileMetricsTests() {
   console.assert(negativeMetrics.weeklyGrowth < 0, `Growth should be negative, got ${negativeMetrics.weeklyGrowth}%`);
   console.log('PASS: Negative growth scenario works correctly');
 
-  // 9. Verify expense transactions are not counted
+  // 7. Verify expense transactions are not counted
   console.log('\n--- Test 9: Verify expenses are excluded ---');
   await Transaction.create({
     user: user._id, type: 'Expense', amount: 50000, category: 'Purchases', description: 'Stock purchase', date: currentWeekDate
@@ -115,7 +95,6 @@ async function runProfileMetricsTests() {
   // Cleanup
   console.log('\n--- Cleanup ---');
   await Transaction.deleteMany({ user: user._id });
-  await Product.deleteMany({ user: user._id });
   await WelcomeUser.findByIdAndDelete(user._id);
   console.log('Test data cleaned up.');
 

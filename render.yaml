@@ -18,6 +18,8 @@ services:
         generateValue: true
       - key: GEMINI_API_KEY
         sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
 
   # Stockpile Sustainable Finance & Inclusion ML Microservice (FastAPI)
   - type: web

@@ -7,7 +7,6 @@ const {
   markAsRead,
   markAllAsRead,
   deleteNotification,
-  generateSummary,
   getNotificationSettings,
   updateNotificationSettings,
 } = require('../controllers/NotificationController');
@@ -22,6 +21,5 @@ router.get('/unread-count', protect, getUnreadCount);
 router.put('/read-all', protect, markAllAsRead);
 router.put('/:id/read', protect, markAsRead);
 router.delete('/:id', protect, deleteNotification);
-router.post('/generate-summary', protect, generateSummary);
 
 module.exports = router;

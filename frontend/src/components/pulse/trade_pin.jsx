@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { createTransaction } from "../../services/transactionService";
+import { createTransaction, deleteTransaction } from "../../services/transactionService";
+import TransactionWindowNotice from "../transactions/TransactionWindowNotice";
 import { setupPin, verifyPin } from "../../services/authService";
 import { addCreditTransaction } from "../../services/debtorService";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -83,6 +84,11 @@ export default function PulseTradePin({
   const [shake, setShake] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Pop-up shown after a successful record: erasing is allowed for 24 hours
+  const [savedEntry, setSavedEntry] = useState(null);
+  const [isErasing, setIsErasing] = useState(false);
+  const [eraseError, setEraseError] = useState("");
+
   // Determine mode: "create" | "confirm" | "verify"
   const [mode, setMode] = useState(isChangeMode ? "verify" : "verify");
 
@@ -129,19 +135,25 @@ export default function PulseTradePin({
   const isCredit = transactionData?.type?.toUpperCase() === 'CREDIT';
 
   const saveTransaction = async () => {
+    let finishedEntry = null;
     try {
       if (isCredit) {
         // Save as debtor credit record
         const emailToUse = email || localStorage.getItem("email");
         const cd = transactionData.creditDetails || {};
-        await addCreditTransaction(
-          emailToUse,
-          cd.customerName || "Unknown Customer",
-          cd.phoneNumber || "",
-          amountNum,
-          transactionData.description || "Voice Input",
-          cd.dueDate || null
-        );
+        let debtorRecord = null;
+        try {
+          debtorRecord = await addCreditTransaction(
+            emailToUse,
+            cd.customerName || "Unknown Customer",
+            cd.phoneNumber || "",
+            amountNum,
+            transactionData.description || "Voice Input",
+            cd.dueDate || null
+          );
+        } catch (creditErr) {
+          console.warn("Could not save credit record:", creditErr);
+        }
 
         // Also record as a CREDIT_SALE transaction so it is recognized as sales revenue
         // without falsely counting as immediate cash outflow or cash balance reduction
@@ -153,6 +165,7 @@ export default function PulseTradePin({
             category: transactionData.category || 'Credit Sale',
             description: `${cd.customerName ? `${cd.customerName} - ` : ''}${transactionData.description || 'Credit Sale'}`,
             financialClass: 'CREDIT_SALE',
+            relatedCreditId: debtorRecord?._id || null,
           });
         } catch (txErr) {
           console.warn("Could not persist credit sale transaction to ledger:", txErr);
@@ -174,6 +187,15 @@ export default function PulseTradePin({
             rawDate: new Date(),
           };
           setTransactionsList((prev) => [newTx, ...prev]);
+        }
+
+        if (apiTx?._id) {
+          finishedEntry = {
+            id: apiTx._id,
+            title: `${cd.customerName || "Customer"} - Credit Sale`,
+            amount: `+\u20A6${amountNum.toLocaleString()}`,
+            createdAt: apiTx.createdAt || new Date().toISOString(),
+          };
         }
       } else {
         // Normal income or expense
@@ -211,11 +233,41 @@ export default function PulseTradePin({
           };
           setTransactionsList((prev) => [newTx, ...prev]);
         }
+
+        if (apiTx?._id) {
+          finishedEntry = {
+            id: apiTx._id,
+            title: apiTx.description || transactionData.description || "Voice entry",
+            amount: `${isIncome ? '+' : '-'}\u20A6${amountNum.toLocaleString()}`,
+            createdAt: apiTx.createdAt || new Date().toISOString(),
+          };
+        }
       }
-      onNavigate("home");
+
+      if (finishedEntry) {
+        setSavedEntry(finishedEntry);
+      } else {
+        onNavigate("home");
+      }
     } catch (error) {
       console.error("Failed to save transaction:", error);
       onNavigate("home");
+    }
+  };
+
+  const handleEraseSaved = async () => {
+    if (!savedEntry) return;
+    setIsErasing(true);
+    setEraseError("");
+    try {
+      await deleteTransaction(savedEntry.id);
+      window.dispatchEvent(new CustomEvent("transactionUpdated"));
+      setSavedEntry(null);
+      onNavigate("home");
+    } catch (err) {
+      setEraseError(err.message || "Could not erase this entry. Please try again.");
+    } finally {
+      setIsErasing(false);
     }
   };
 
@@ -538,6 +590,20 @@ export default function PulseTradePin({
         </div>
 
       </div>
+
+      <TransactionWindowNotice
+        open={Boolean(savedEntry)}
+        mode="saved"
+        item={savedEntry}
+        onClose={() => {
+          if (isErasing) return;
+          setSavedEntry(null);
+          onNavigate("home");
+        }}
+        onErase={handleEraseSaved}
+        isDeleting={isErasing}
+        error={eraseError}
+      />
 
       {/* Shake animation style */}
       <style>{`

@@ -28,7 +28,7 @@ export const transcribeAndAnalyze = async (
 };
 
 /**
- * Fetches live MongoDB financial, debtor, and inventory snapshot for the AI Business Coach.
+ * Fetches live MongoDB financial and debtor snapshot for the AI Business Coach.
  */
 export const getCoachSnapshot = async (email) => {
   const qs = email ? `?email=${encodeURIComponent(email)}` : "";

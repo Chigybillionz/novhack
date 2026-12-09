@@ -16,13 +16,17 @@ import {
   KeyRound,
   ArrowLeft,
   Wallet,
+  Clock3,
+  Trash2,
 } from "lucide-react";
 import useIsDesktop from "../../hooks/useIsDesktop";
 import {
   createTransaction,
+  deleteTransaction,
   lookupMerchant,
   transferToMerchant,
 } from "../../services/transactionService";
+import TransactionWindowNotice from "../transactions/TransactionWindowNotice";
 import { setupPin, verifyPin, checkHasPin } from "../../services/authService";
 
 const POPULAR_BANKS = [
@@ -42,7 +46,7 @@ const POPULAR_BANKS = [
 ];
 
 const CATEGORIES = [
-  { id: "INVENTORY_RESTOCK", label: "Supplier Restock / Inventory", type: "Expense" },
+  { id: "INVENTORY_RESTOCK", label: "Supplier Purchase / Goods", type: "Expense" },
   { id: "SHOP_RENT", label: "Shop Rent & Space", type: "Expense" },
   { id: "UTILITIES", label: "Power, Water & Market Toll", type: "Expense" },
   { id: "LOGISTICS", label: "Transport & Delivery", type: "Expense" },
@@ -94,6 +98,12 @@ export default function PaymentModal({
   const [receiptData, setReceiptData] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  // 24-hour erase window for a wrongly entered payment
+  const [showEraseModal, setShowEraseModal] = useState(false);
+  const [isErasing, setIsErasing] = useState(false);
+  const [eraseError, setEraseError] = useState("");
+  const [entryErased, setEntryErased] = useState(false);
+
   // Check backend ground truth for hasPin when modal opens
   useEffect(() => {
     if (isOpen) {
@@ -109,6 +119,10 @@ export default function PaymentModal({
       setIsSubmitting(false);
       setReceiptData(null);
       setCopied(false);
+      setShowEraseModal(false);
+      setIsErasing(false);
+      setEraseError("");
+      setEntryErased(false);
       setResolvedMerchant(null);
       setMerchantSearchResults([]);
 
@@ -374,6 +388,9 @@ export default function PaymentModal({
         accountNumber: recipientType === "bank" ? accountNumber : (resolvedMerchant?.email || phoneOrTag),
         category: selectedCat?.label || "Supplier Payment",
         financialClass: financialClass,
+        // Only a single-sided ledger entry can be erased; a merchant transfer hits two accounts
+        canErase: recipientType === "bank" && Boolean(savedTx?._id),
+        createdAt: savedTx?.createdAt || new Date().toISOString(),
         sender: businessName || "Stockpile Shop",
         timestamp: new Date().toLocaleString("en-US", {
           month: "short",
@@ -401,6 +418,22 @@ export default function PaymentModal({
       triggerShake(err.message || "Payment failed. Please check your network and try again.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleEraseReceipt = async () => {
+    if (!receiptData?.txId) return;
+    setIsErasing(true);
+    setEraseError("");
+    try {
+      await deleteTransaction(receiptData.txId);
+      setEntryErased(true);
+      setShowEraseModal(false);
+      window.dispatchEvent(new CustomEvent("transactionUpdated"));
+    } catch (err) {
+      setEraseError(err.message || "Could not erase this entry. Please try again.");
+    } finally {
+      setIsErasing(false);
     }
   };
 
@@ -818,7 +851,7 @@ Status: COMPLETED / VERIFIED`;
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. 5 bags of rice restock"
+                      placeholder="e.g. supplier payment for goods"
                       value={narration}
                       onChange={(e) => setNarration(e.target.value)}
                       style={{
@@ -1458,6 +1491,72 @@ Status: COMPLETED / VERIFIED`;
                 </div>
               </div>
 
+              {/* 24-hour erase window notice */}
+              {receiptData.canErase && !entryErased && (
+                <div
+                  style={{
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    borderRadius: 14,
+                    padding: "12px 14px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <Clock3 size={15} color="#059669" />
+                    <strong style={{ fontSize: 12.5, color: "#065f46" }}>
+                      Entry can be erased for the next 24 hours
+                    </strong>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 11.5, color: "#047857", lineHeight: 1.5 }}>
+                    Recorded something wrong? Erase this entry now. After 24 hours it locks so your
+                    ledger stays audit-safe for lenders.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEraseError("");
+                      setShowEraseModal(true);
+                    }}
+                    style={{
+                      alignSelf: "flex-start",
+                      background: "#ffffff",
+                      border: "1px solid #fecaca",
+                      color: "#b91c1c",
+                      borderRadius: 9,
+                      padding: "6px 12px",
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                  >
+                    <Trash2 size={13} />
+                    <span>Erase this entry</span>
+                  </button>
+                </div>
+              )}
+
+              {entryErased && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    borderRadius: 14,
+                    padding: "11px 14px",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#b91c1c",
+                  }}
+                >
+                  Entry erased from your ledger. Balances and scores have been recalculated.
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div style={{ display: "flex", gap: 10 }}>
                 <button
@@ -1505,6 +1604,28 @@ Status: COMPLETED / VERIFIED`;
           )}
         </div>
       </div>
+
+      <TransactionWindowNotice
+        open={showEraseModal}
+        mode="confirm"
+        item={
+          receiptData
+            ? {
+                title: `${receiptData.recipient} - ${receiptData.category}`,
+                amount: `\u20A6${Number(receiptData.amount || 0).toLocaleString()}`,
+                createdAt: receiptData.createdAt,
+              }
+            : null
+        }
+        onClose={() => {
+          if (isErasing) return;
+          setShowEraseModal(false);
+          setEraseError("");
+        }}
+        onErase={handleEraseReceipt}
+        isDeleting={isErasing}
+        error={eraseError}
+      />
     </div>
   );
 }

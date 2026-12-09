@@ -66,11 +66,6 @@ const transactionSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
-    productId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Product',
-      default: null,
-    },
     date: {
       type: Date,
       default: Date.now,

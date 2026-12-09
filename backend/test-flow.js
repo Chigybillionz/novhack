@@ -52,25 +52,7 @@ async function runTests() {
       throw new Error('No token received');
     }
 
-    // 4. Create a Product
-    console.log('\n3️⃣ Creating a Product...');
-    const prodRes = await fetch(`${BASE_URL}/products`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({ 
-        name: 'Bag of Rice', 
-        category: 'Food', 
-        price: 45000, 
-        quantityInStock: 10 
-      })
-    });
-    const prodData = await prodRes.json();
-    console.log('Product Created:', prodData.name);
-
-    // 5. Create a Transaction
+    // 4. Create a Transaction
     console.log('\n4️⃣ Creating a Transaction (Sale)...');
     const transRes = await fetch(`${BASE_URL}/transactions`, {
       method: 'POST',

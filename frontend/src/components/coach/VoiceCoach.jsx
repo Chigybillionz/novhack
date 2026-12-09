@@ -7,7 +7,6 @@ import {
   Volume2,
   VolumeX,
   Users,
-  Package,
   TrendingUp,
   ArrowLeft,
   MessageSquare,
@@ -24,7 +23,7 @@ import { useLanguage } from "../../i18n/LanguageContext";
 const QUICK_QUESTIONS = [
   "Who owe me money pass?",
   "How much I gain this week?",
-  "Which goods don near finish?",
+  "How much I spend this week?",
   "How my business dey today?",
 ];
 
@@ -189,11 +188,6 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
             activeCount: res.metrics.activeDebtorsCount,
             topDebtors: res.metrics.topDebtor ? [res.metrics.topDebtor] : prev?.debtors?.topDebtors || [],
           },
-          inventory: {
-            ...(prev?.inventory || {}),
-            lowStockCount: res.metrics.lowStockCount,
-            lowStockItems: res.metrics.lowStockItems || [],
-          },
         }));
       }
 
@@ -252,7 +246,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
   const weekProfit = snapshot?.thisWeek?.netProfit ?? 0;
   const totalOwed = snapshot?.debtors?.totalOwed ?? 0;
   const topDebtor = snapshot?.debtors?.topDebtors?.[0];
-  const lowStockCount = snapshot?.inventory?.lowStockCount ?? 0;
+
   const storeLocation = snapshot?.merchant?.location || localStorage.getItem("location") || "Calabar Market";
 
   return (
@@ -478,7 +472,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
 
             <button
               type="button"
-              onClick={() => onNavigate && onNavigate("inventoryAlert")}
+              onClick={() => onNavigate && onNavigate("weekly_pulse")}
               style={{
                 textAlign: "left",
                 background: "rgba(255,255,255,0.07)",
@@ -490,11 +484,11 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10.5, color: "#93c5fd", fontWeight: 700 }}>
-                <Package size={13} />
-                Low Stock
+                <TrendingUp size={13} />
+                This Week
               </div>
               <div style={{ fontSize: 15, fontWeight: 800, marginTop: 3 }}>
-                {loadingSnapshot ? "..." : `${lowStockCount} items`}
+                {loadingSnapshot ? "..." : fmtNaira(weekProfit)}
               </div>
             </button>
           </div>
@@ -728,24 +722,6 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                           }}
                         >
                           Open Debtors
-                        </button>
-                      )}
-                      {m.intent === "INVENTORY" && (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate && onNavigate("inventoryAlert")}
-                          style={{
-                            background: "#dbeafe",
-                            color: "#1e40af",
-                            border: "none",
-                            borderRadius: 999,
-                            padding: "6px 12px",
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Check Stock
                         </button>
                       )}
                     </div>

@@ -1,5 +1,9 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { calculateFinancials } = require("../utils/financialEngine");
+const {
+  isConfigured: elevenConfigured,
+  textToSpeech: elevenTextToSpeech,
+} = require("./ElevenLabsService");
 
 const genAI = new GoogleGenerativeAI(
   process.env.GEMINI_API_KEY || ""
@@ -254,7 +258,7 @@ function pcmToWav(pcmBuffer, sampleRate = 24000, channels = 1) {
  * Generates TTS audio for a script using the Gemini API REST endpoint.
  * Returns { audioBase64 (WAV), mimeType } or null if TTS is unavailable.
  */
-async function generateTtsAudio(script) {
+async function generateGeminiTtsAudio(script) {
   if (!process.env.GEMINI_API_KEY) return null;
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -300,6 +304,26 @@ async function generateTtsAudio(script) {
     console.error("Gemini TTS error:", error.message);
     return null;
   }
+}
+
+/**
+ * Generates spoken audio for a script.
+ * ElevenLabs Flash v2.5 is primary (fast, natural voice); Gemini TTS is the
+ * automatic fallback. Returns { audioBase64, mimeType } or null.
+ */
+async function generateTtsAudio(script) {
+  if (elevenConfigured()) {
+    try {
+      const audio = await elevenTextToSpeech(script);
+      if (audio?.audioBase64) return audio;
+    } catch (error) {
+      console.error(
+        "ElevenLabs TTS failed, falling back to Gemini TTS:",
+        error.message
+      );
+    }
+  }
+  return generateGeminiTtsAudio(script);
 }
 
 /* ------------------------------ public API ------------------------------ */

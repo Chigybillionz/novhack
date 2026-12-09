@@ -17,11 +17,10 @@ console.log('--------------------------------------------------\n');
 console.log('Test 1: Profitable Day (Sales ₦50,000, COGS ₦35,000, Shop Rent ₦5,000)');
 {
   const txs = [
-    { type: 'Income', amount: 50000, category: 'Sales', description: 'Sold provisions' },
+    { type: 'Income', amount: 50000, category: 'Sales', description: 'Sold provisions', costPrice: 35000 },
     { type: 'Expense', amount: 5000, category: 'Operating', description: 'Shop rent daily contribution' }
   ];
-  const catalog = [{ name: 'provisions', costPrice: 35000 }];
-  const res = calculateFinancials(txs, { productCatalog: catalog });
+  const res = calculateFinancials(txs);
 
   assert(res.salesRevenue === 50000, `Sales Revenue should be 50,000, got ${res.salesRevenue}`);
   assert(res.operatingExpenses === 5000, `Operating expenses should be 5,000, got ${res.operatingExpenses}`);

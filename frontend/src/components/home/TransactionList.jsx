@@ -1,10 +1,29 @@
-import { ShoppingBag, CreditCard, Zap } from 'lucide-react';
+import { ShoppingBag, CreditCard, Zap, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useState } from 'react';
+import TransactionWindowNotice from '../transactions/TransactionWindowNotice';
+import { canEraseTransaction } from '../transactions/transactionWindow';
 
-export default function TransactionList({ transactionsList, onNavigate }) {
+export default function TransactionList({ transactionsList, onNavigate, onDeleteTransaction }) {
   const { t } = useLanguage();
   const [showAll, setShowAll] = useState(false);
+  const [pendingErase, setPendingErase] = useState(null);
+  const [isErasing, setIsErasing] = useState(false);
+  const [eraseError, setEraseError] = useState('');
+
+  const handleErase = async () => {
+    if (!pendingErase || !onDeleteTransaction) return;
+    setIsErasing(true);
+    setEraseError('');
+    try {
+      await onDeleteTransaction(pendingErase.id);
+      setPendingErase(null);
+    } catch (err) {
+      setEraseError(err.message || 'Could not erase this transaction. Please try again.');
+    } finally {
+      setIsErasing(false);
+    }
+  };
 
   const getIcon = (type) => {
     switch (type) {
@@ -138,21 +157,63 @@ export default function TransactionList({ transactionsList, onNavigate }) {
               </div>
 
               {/* Amount */}
-              <span
-                style={{
-                  fontSize: 15,
-                  fontWeight: 800,
-                  flexShrink: 0,
-                  marginLeft: 10,
-                  color: item.isPositive ? '#1a7a3f' : '#d32f2f',
-                  letterSpacing: '-0.3px',
-                }}
-              >
-                {item.amount}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginLeft: 10, gap: 6 }}>
+                <span
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 800,
+                    color: item.isPositive ? '#1a7a3f' : '#d32f2f',
+                    letterSpacing: '-0.3px',
+                  }}
+                >
+                  {item.amount}
+                </span>
+
+                {/* Wrong entry? Erasable for the first 24 hours */}
+                {onDeleteTransaction && canEraseTransaction(item) && (
+                  <button
+                    type="button"
+                    title="Erase this entry (available for 24 hours)"
+                    aria-label={`Erase ${item.title}`}
+                    onClick={() => {
+                      setEraseError('');
+                      setPendingErase(item);
+                    }}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 9,
+                      border: '1px solid #fecaca',
+                      background: '#fef2f2',
+                      color: '#dc2626',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}
+
+        <TransactionWindowNotice
+          open={Boolean(pendingErase)}
+          mode="confirm"
+          item={pendingErase}
+          onClose={() => {
+            if (isErasing) return;
+            setPendingErase(null);
+            setEraseError('');
+          }}
+          onErase={handleErase}
+          isDeleting={isErasing}
+          error={eraseError}
+        />
       </div>
     </section>
   );

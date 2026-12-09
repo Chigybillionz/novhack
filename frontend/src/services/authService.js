@@ -188,7 +188,7 @@ export const getDeletionStatus = async (email) => {
 };
 
 /**
- * Fetches real-time profile dashboard metrics (weekly growth & inventory alerts)
+ * Fetches real-time profile dashboard metrics (weekly growth)
  */
 export const getProfileMetrics = async (email) => {
   return apiClient(`/welcome-auth/profile-metrics?email=${encodeURIComponent(email)}`, {

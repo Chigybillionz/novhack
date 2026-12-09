@@ -1,7 +1,10 @@
 import { useState, useMemo } from "react";
+import { Trash2 } from "lucide-react";
 import AppShell from "./layout/AppShell";
 import Header from "./home/Header";
 import NavigationBar from "./home/NavigationBar";
+import TransactionWindowNotice from "./transactions/TransactionWindowNotice";
+import { canEraseTransaction } from "./transactions/transactionWindow";
 import { useLanguage } from "../i18n/LanguageContext";
 
 function ItemIcon({ icon }) {
@@ -41,7 +44,7 @@ function ItemIcon({ icon }) {
   );
 }
 
-function TransactionCard({ item, t }) {
+function TransactionCard({ item, t, onErase }) {
   // Extract just the time part for meta, unless it's older than today, then we show date + time
   let displayMeta = item.meta;
   if (item.rawDate) {
@@ -49,7 +52,7 @@ function TransactionCard({ item, t }) {
   }
 
   return (
-    <button className="history-card" type="button">
+    <div className="history-card">
       <span className={`history-icon ${item.type}`}>
         <ItemIcon icon={item.icon} />
       </span>
@@ -66,8 +69,34 @@ function TransactionCard({ item, t }) {
             ? t("hist_income", "SALE")
             : t("hist_expense", "EXPENSE")}
         </em>
+        {onErase && canEraseTransaction(item) && (
+          <button
+            type="button"
+            className="history-erase"
+            onClick={() => onErase(item)}
+            title="Erase this entry (available for 24 hours)"
+            aria-label={`Erase ${item.title}`}
+            style={{
+              marginTop: 6,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+              color: "#dc2626",
+              borderRadius: 8,
+              padding: "3px 7px",
+              fontSize: 10.5,
+              fontWeight: 800,
+              cursor: "pointer",
+            }}
+          >
+            <Trash2 size={11} />
+            <span>Erase</span>
+          </button>
+        )}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -76,9 +105,27 @@ export default function History({
   balance,
   transactionsList,
   businessName,
+  onDeleteTransaction,
 }) {
   const { t } = useLanguage();
   const [activePeriod, setActivePeriod] = useState("today");
+  const [pendingErase, setPendingErase] = useState(null);
+  const [isErasing, setIsErasing] = useState(false);
+  const [eraseError, setEraseError] = useState("");
+
+  const handleErase = async () => {
+    if (!pendingErase || !onDeleteTransaction) return;
+    setIsErasing(true);
+    setEraseError("");
+    try {
+      await onDeleteTransaction(pendingErase.id);
+      setPendingErase(null);
+    } catch (err) {
+      setEraseError(err.message || "Could not erase this transaction. Please try again.");
+    } finally {
+      setIsErasing(false);
+    }
+  };
 
   const historyTabs = [
     { key: "today", label: t("hist_tab_today", "Today") },
@@ -177,7 +224,15 @@ export default function History({
           ) : (
             <section className="history-list">
               {visibleTransactions.map((item) => (
-                <TransactionCard item={item} key={item.id || item.title} t={t} />
+                <TransactionCard
+                  item={item}
+                  key={item.id || item.title}
+                  t={t}
+                  onErase={(tx) => {
+                    setEraseError("");
+                    setPendingErase(tx);
+                  }}
+                />
               ))}
             </section>
           )}
@@ -189,7 +244,15 @@ export default function History({
               </div>
               <section className="history-list yesterday">
                 {groupedTransactions.yesterday.map((item) => (
-                  <TransactionCard item={item} key={item.id || item.title} t={t} />
+                  <TransactionCard
+                    item={item}
+                    key={item.id || item.title}
+                    t={t}
+                    onErase={(tx) => {
+                      setEraseError("");
+                      setPendingErase(tx);
+                    }}
+                  />
                 ))}
               </section>
             </>
@@ -198,6 +261,20 @@ export default function History({
           <div style={{ height: "100px" }}></div>
           <NavigationBar onNavigate={onNavigate} currentPage="history" />
       </main>
+
+      <TransactionWindowNotice
+        open={Boolean(pendingErase)}
+        mode="confirm"
+        item={pendingErase}
+        onClose={() => {
+          if (isErasing) return;
+          setPendingErase(null);
+          setEraseError("");
+        }}
+        onErase={handleErase}
+        isDeleting={isErasing}
+        error={eraseError}
+      />
     </AppShell>
   );
 }

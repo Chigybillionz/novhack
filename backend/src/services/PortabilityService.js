@@ -1,6 +1,5 @@
 const bcrypt = require('bcryptjs');
 const WelcomeUser = require('../models/WelcomeUser');
-const Product = require('../models/Product');
 const Transaction = require('../models/Transaction');
 const Debtor = require('../models/Debtor');
 const NotificationSettings = require('../models/NotificationSettings');
@@ -49,8 +48,7 @@ async function collectUserData(userId, email) {
   const userEmail = user.email;
 
   // Query all user-related collections concurrently
-  const [products, transactions, debtors, notifSettings, notifications] = await Promise.all([
-    Product.find({ user: uId }).sort({ createdAt: -1 }).lean(),
+  const [transactions, debtors, notifSettings, notifications] = await Promise.all([
     Transaction.find({ user: uId }).sort({ date: -1 }).lean(),
     Debtor.find({ merchantEmail: userEmail }).sort({ createdAt: -1 }).lean(),
     NotificationSettings.findOne({ user: uId }).lean(),
@@ -72,15 +70,12 @@ async function collectUserData(userId, email) {
 
   return {
     user: sanitizedUser,
-    products,
     transactions,
     debtors,
     notificationSettings: notifSettings || {
-      lowStockNotifications: true,
       dailySummary: false,
       dailySummaryTime: '18:00',
       priceChangeAlerts: true,
-      threshold: 10,
     },
     notifications,
   };
@@ -98,7 +93,6 @@ function buildJsonExport(data) {
       account_email: data.user.email,
       business_name: data.user.businessName,
       location: data.user.location,
-      total_products: data.products.length,
       total_transactions: data.transactions.length,
       total_debtors: data.debtors.length,
       total_notifications: data.notifications.length,
@@ -111,15 +105,6 @@ function buildJsonExport(data) {
       category: data.user.category,
       language: data.user.language,
     },
-    inventory: data.products.map((p) => ({
-      id: p._id,
-      name: p.name,
-      category: p.category,
-      price: p.price,
-      quantityInStock: p.quantityInStock,
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt,
-    })),
     transactions: data.transactions.map((t) => ({
       id: t._id,
       type: t.type,
@@ -140,11 +125,9 @@ function buildJsonExport(data) {
       createdAt: d.createdAt,
     })),
     settings: {
-      lowStockNotifications: data.notificationSettings.lowStockNotifications,
       dailySummary: data.notificationSettings.dailySummary,
       dailySummaryTime: data.notificationSettings.dailySummaryTime,
       priceChangeAlerts: data.notificationSettings.priceChangeAlerts,
-      threshold: data.notificationSettings.threshold,
     },
     activity_history: data.notifications.map((n) => ({
       id: n._id,
@@ -186,23 +169,7 @@ function buildCsvExport(data) {
   lines.push(`Member Since,${escapeCsv(data.user.createdAt ? new Date(data.user.createdAt).toLocaleDateString() : 'N/A')}`);
   lines.push('');
 
-  // 2. Inventory Records
-  lines.push('[SECTION: INVENTORY & STOCK]');
-  lines.push('Product Name,Category,Price (NGN),Quantity in Stock,Last Updated');
-  if (data.products.length === 0) {
-    lines.push('No products recorded in inventory,,,,');
-  } else {
-    data.products.forEach((p) => {
-      lines.push(
-        `${escapeCsv(p.name)},${escapeCsv(p.category)},${p.price || 0},${p.quantityInStock || 0},${escapeCsv(
-          p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : ''
-        )}`
-      );
-    });
-  }
-  lines.push('');
-
-  // 3. Transactions & Trade History
+  // 2. Transactions & Trade History
   lines.push('[SECTION: TRANSACTIONS & TRADE HISTORY]');
   lines.push('Date,Transaction Type,Category,Amount (NGN),Description');
   if (data.transactions.length === 0) {
@@ -218,7 +185,7 @@ function buildCsvExport(data) {
   }
   lines.push('');
 
-  // 4. Customer Credit / Debtors
+  // 3. Customer Credit / Debtors
   lines.push('[SECTION: CUSTOMER CREDIT & DEBTORS]');
   lines.push('Customer Name,Phone Number,Total Owed (NGN),Due Date,Status,Credit Entries');
   if (data.debtors.length === 0) {
@@ -235,19 +202,17 @@ function buildCsvExport(data) {
   }
   lines.push('');
 
-  // 5. Notification & Alert Settings
+  // 4. Notification & Alert Settings
   lines.push('[SECTION: ALERT SETTINGS]');
-  lines.push('Low Stock Notifications,Daily Summary,Summary Time,Price Change Alerts,Low Stock Threshold (%)');
+  lines.push('Daily Summary,Summary Time,Price Change Alerts');
   lines.push(
-    `${data.notificationSettings.lowStockNotifications ? 'Enabled' : 'Disabled'},${
-      data.notificationSettings.dailySummary ? 'Enabled' : 'Disabled'
-    },${escapeCsv(data.notificationSettings.dailySummaryTime || '18:00')},${
-      data.notificationSettings.priceChangeAlerts ? 'Enabled' : 'Disabled'
-    },${data.notificationSettings.threshold || 10}%`
+    `${data.notificationSettings.dailySummary ? 'Enabled' : 'Disabled'},${escapeCsv(
+      data.notificationSettings.dailySummaryTime || '18:00'
+    )},${data.notificationSettings.priceChangeAlerts ? 'Enabled' : 'Disabled'}`
   );
   lines.push('');
 
-  // 6. Activity Notifications
+  // 5. Activity Notifications
   lines.push('[SECTION: ACTIVITY NOTIFICATIONS]');
   lines.push('Date,Type,Title,Message');
   if (data.notifications.length === 0) {

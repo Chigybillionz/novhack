@@ -7,6 +7,10 @@ const { buildMerchantSnapshot, answerMerchantQuestion } = require("../services/C
 const Transaction = require("../models/Transaction");
 const WelcomeUser = require("../models/WelcomeUser");
 const { extractAmountFromTranscript } = require("../utils/amountExtractor");
+const {
+  isConfigured: elevenConfigured,
+  transcribeAudio: elevenTranscribe,
+} = require("../services/ElevenLabsService");
 
 // Initialize with the environment variable from backend, explicitly defining the base URL
 // to avoid routing to broken internal proxies like daily-cloudcode-pa
@@ -73,8 +77,11 @@ function makeModel(modelName) {
   });
 }
 
-function buildAnalysisPrompt() {
-  return `You are analyzing audio spoken by a Nigerian market merchant or trader (including markets in Calabar such as Watt Market and Marian Market).
+function buildAnalysisPrompt(transcript = null) {
+  const transcriptBlock = transcript
+    ? `\nThe audio has ALREADY been transcribed by a speech-to-text engine. Do not attempt to listen to audio; extract the transaction details from this transcript and use it verbatim for the "transcript" field:\n"""${transcript}"""\n`
+    : "";
+  return `You are analyzing audio spoken by a Nigerian market merchant or trader (including markets in Calabar such as Watt Market and Marian Market).${transcriptBlock}
 The merchant may speak Nigerian English, Nigerian Pidgin, Efik / Ibibio, Yoruba, Hausa, or Igbo.
 
 CRITICAL INSTRUCTION: If the audio is empty, silent, contains only background noise, or contains NO spoken words whatsoever, you MUST respond immediately with:
@@ -274,10 +281,41 @@ const transcribeAndAnalyze = async (req, res) => {
     const prompt = buildAnalysisPrompt();
 
     const analysisPromise = (async () => {
-      const response = await generateWithQuotaHandling([
-        { inlineData: { data: audioBase64, mimeType } },
-        { text: prompt },
-      ]);
+      // Speech-to-Text: ElevenLabs Scribe is primary; if it is missing or
+      // fails, fall through to Gemini's multimodal audio understanding.
+      let sttTranscript = null;
+      if (elevenConfigured()) {
+        try {
+          const stt = await elevenTranscribe(audioBase64, mimeType);
+          sttTranscript = stt.text;
+        } catch (sttError) {
+          console.warn(
+            "ElevenLabs STT failed, falling back to Gemini audio:",
+            sttError.message
+          );
+        }
+      }
+
+      // Valid Scribe result with no spoken words: no need to spend Gemini quota.
+      if (sttTranscript !== null && !sttTranscript) {
+        return {
+          transcript: "",
+          type: "UNKNOWN_AMOUNT",
+          amount: 0,
+          description: "No speech detected",
+          category: "Other",
+          creditDetails: null,
+          detectedAmountRaw: null,
+          sttProvider: "elevenlabs",
+        };
+      }
+
+      const response = await generateWithQuotaHandling(
+        sttTranscript !== null ? [{ text: prompt }] : [
+          { inlineData: { data: audioBase64, mimeType } },
+          { text: prompt },
+        ]
+      );
       const text = response.response.text();
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error("No JSON found in AI response");
@@ -285,13 +323,14 @@ const transcribeAndAnalyze = async (req, res) => {
 
       // Normalize data fields
       const result = {
-        transcript: (parsed.transcript || "").trim(),
+        transcript: (parsed.transcript || sttTranscript || "").trim(),
         type: parsed.type || "Income",
         amount: typeof parsed.amount === "number" ? parsed.amount : (parseInt(parsed.amount, 10) || 0),
         description: parsed.description || "Voice trade entry",
         category: parsed.category || "Other",
         creditDetails: parsed.creditDetails || null,
         detectedAmountRaw: parsed.detectedAmountRaw || null,
+        sttProvider: sttTranscript !== null ? "elevenlabs" : "gemini",
       };
 
       // Fallback deterministic amount extraction if amount was not extracted or is 0
@@ -391,7 +430,7 @@ const getSummaryAudio = async (req, res) => {
 
 /**
  * GET /api/ai/coach
- * Protected: returns live MongoDB financial, debtor, and inventory snapshot for the AI Coach UI.
+ * Protected: returns a live MongoDB financial and debtor snapshot for the AI Coach UI.
  */
 const getCoachSnapshot = async (req, res) => {
   try {
@@ -410,10 +449,32 @@ const getCoachSnapshot = async (req, res) => {
 const askBusinessCoach = async (req, res) => {
   try {
     const { question, audioBase64, mimeType = "audio/webm", language } = req.body || {};
+
+    // Voice question: transcribe with ElevenLabs Scribe first so Gemini only
+    // has to reason over text (and keeps its audio path as a fallback).
+    let coachQuestion = question;
+    let coachAudio = audioBase64;
+    if (audioBase64 && elevenConfigured()) {
+      try {
+        const stt = await elevenTranscribe(audioBase64, mimeType);
+        if (!stt.text) {
+          return res.status(422).json({
+            error: "Could not hear a question. Please speak again.",
+          });
+        }
+        coachQuestion = stt.text;
+        coachAudio = null;
+      } catch (sttError) {
+        console.warn(
+          "ElevenLabs STT for coach failed, falling back to Gemini audio:",
+          sttError.message
+        );
+      }
+    }
     const result = await answerMerchantQuestion({
       userId: req.user.id,
-      question,
-      audioBase64,
+      question: coachQuestion,
+      audioBase64: coachAudio,
       mimeType,
       languageOverride: language || null,
       geminiRunner: generateWithQuotaHandling,

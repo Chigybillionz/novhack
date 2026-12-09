@@ -26,12 +26,6 @@ function getSections(businessName, email, t, currentLanguageLabel, displayLocati
           sub: displayCategory || "Wholesale Dry Goods",
           target: "market_category",
         },
-        {
-          icon: "bell",
-          label: t("profile_inventory_alerts"),
-          sub: t("profile_enabled_10"),
-          target: "inventoryAlert",
-        },
       ],
     },
     {
@@ -255,7 +249,6 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
 
   // ── Real-time dashboard metrics ──
   const [weeklyGrowth, setWeeklyGrowth] = useState(0);
-  const [lowStockCount, setLowStockCount] = useState(0);
 
   useEffect(() => {
     const userEmail = email || localStorage.getItem('email');
@@ -265,7 +258,6 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
           .then((res) => {
             if (res?.success) {
               setWeeklyGrowth(res.weeklyGrowth ?? 0);
-              setLowStockCount(res.lowStockCount ?? 0);
             }
           })
           .catch((err) => console.error("Failed to fetch profile metrics:", err));
@@ -598,15 +590,6 @@ export default function Profile({ onNavigate, businessName, email, profilePictur
               <span>{t("hist_tab_week", "THIS WEEK")}</span>
               <strong className={weeklyGrowth > 0 ? "success" : weeklyGrowth < 0 ? "alert" : ""}>
                 {weeklyGrowth > 0 ? "+" : ""}{weeklyGrowth}%
-              </strong>
-            </article>
-            <article>
-              <Icon name="box" />
-              <span>{t("alert_title", "ALERTS")}</span>
-              <strong className={lowStockCount > 0 ? "alert" : ""}>
-                {lowStockCount > 0
-                  ? `${lowStockCount} ${t("notif_stat_low_stock", "Low Stock")}`
-                  : t("profile_no_alerts", "No Alerts")}
               </strong>
             </article>
           </section>

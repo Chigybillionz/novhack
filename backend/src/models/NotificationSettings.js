@@ -9,10 +9,6 @@ const notificationSettingsSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-    lowStockNotifications: {
-      type: Boolean,
-      default: true,
-    },
     dailySummary: {
       type: Boolean,
       default: false,
@@ -25,12 +21,6 @@ const notificationSettingsSchema = new mongoose.Schema(
     priceChangeAlerts: {
       type: Boolean,
       default: true,
-    },
-    threshold: {
-      type: Number,
-      default: 10,
-      min: 1,
-      max: 100,
     },
   },
   {

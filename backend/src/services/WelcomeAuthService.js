@@ -1,7 +1,6 @@
 const WelcomeUser = require('../models/WelcomeUser');
 const DeletionRequest = require('../models/DeletionRequest');
 const Transaction = require('../models/Transaction');
-const Product = require('../models/Product');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const otpGenerator = require('otp-generator');
@@ -469,8 +468,6 @@ const getDeletionStatus = async (userId, email) => {
 /**
  * Returns real-time profile dashboard metrics for the authenticated user:
  * - weeklyGrowth: percentage change in income this week vs last week
- * - lowStockCount: number of products where quantityInStock <= lowStockThreshold
- * - lowStockItems: top 5 low-stock product names for display
  */
 const getProfileMetrics = async (userId) => {
   const now = new Date();
@@ -524,26 +521,10 @@ const getProfileMetrics = async (userId) => {
   }
   // If both are 0, growth stays at 0
 
-  // Find products where stock is at or below the threshold
-  const lowStockProducts = await Product.find({
-    user: userId,
-    $expr: { $lte: ['$quantityInStock', '$lowStockThreshold'] },
-  })
-    .select('name quantityInStock lowStockThreshold')
-    .sort({ quantityInStock: 1 })
-    .limit(10)
-    .lean();
-
   return {
     weeklyGrowth: Math.round(weeklyGrowth * 10) / 10, // 1 decimal place
     currentWeekIncome: currentTotal,
     previousWeekIncome: previousTotal,
-    lowStockCount: lowStockProducts.length,
-    lowStockItems: lowStockProducts.slice(0, 5).map((p) => ({
-      name: p.name,
-      quantity: p.quantityInStock,
-      threshold: p.lowStockThreshold,
-    })),
   };
 };
 

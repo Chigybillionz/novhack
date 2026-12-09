@@ -284,9 +284,9 @@ export default function StockpileHero({ onNavigate }) {
           <button
             type="button"
             className="nav-link"
-            onClick={() => handleNavLink('inventory-section', 'home')}
+            onClick={() => handleNavLink('debtors-section', 'credit')}
           >
-            Inventory <span className="nav-chevron" />
+            Credit Sales <span className="nav-chevron" />
           </button>
           <button
             type="button"

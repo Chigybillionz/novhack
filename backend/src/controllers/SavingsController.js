@@ -1,6 +1,5 @@
 const SavingsRecord = require('../models/SavingsRecord');
 const Transaction = require('../models/Transaction');
-const Product = require('../models/Product');
 const { calculateFinancials } = require('../utils/financialEngine');
 
 const getDayKey = (d = new Date()) => {
@@ -55,7 +54,7 @@ function generateSavingsRecommendation(financials) {
   return {
     status: 'SAVE_TODAY',
     recommendedAmount,
-    reason: `Great trading day! Net profit is ₦${netProfit.toLocaleString()} with good cash in hand. We suggest saving ₦${recommendedAmount.toLocaleString()} (20%) and keeping ₦${remainingCash.toLocaleString()} for restock and bills.`,
+    reason: `Great trading day! Net profit is ₦${netProfit.toLocaleString()} with good cash in hand. We suggest saving ₦${recommendedAmount.toLocaleString()} (20%) and keeping ₦${remainingCash.toLocaleString()} for supplier purchases and bills.`,
     profitPercentage: 20,
   };
 }
@@ -87,9 +86,7 @@ const getTodaySavingsPlan = async (req, res) => {
       else cumulativeCash -= amt;
     }
 
-    const products = await Product.find({ user: userId }).lean();
     const financials = calculateFinancials(todayTransactions, {
-      productCatalog: products,
       previousCashBalance: Math.max(0, cumulativeCash - (todayTransactions.reduce((acc, t) => acc + (t.type === 'Income' ? t.amount : -t.amount), 0))),
     });
 

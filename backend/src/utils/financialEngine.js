@@ -3,7 +3,7 @@
  * 
  * Provides mathematically accurate retail accounting separating:
  * 1. Revenue vs Financing/Recoveries (Loans, Credit Repayments)
- * 2. Cost of Goods Sold (COGS) vs Operating Expenses vs Capital Outflows (Restock, Personal Withdrawals)
+ * 2. Cost of Goods Sold (COGS) vs Operating Expenses vs Capital Outflows (Supplier Purchases, Personal Withdrawals)
  * 3. Gross Profit & Net Profit vs Net Cash Flow
  */
 
@@ -104,18 +104,10 @@ function classifyTransaction(tx) {
 /**
  * Computes Cost of Goods Sold for a sale transaction
  */
-function computeCogsForTransaction(tx, productCatalog = []) {
+function computeCogsForTransaction(tx) {
   if (tx.cogs !== undefined && tx.cogs > 0) return Number(tx.cogs);
   if (tx.costPrice !== undefined && tx.costPrice > 0) {
     return Number(tx.costPrice) * (Number(tx.quantity) || 1);
-  }
-
-  // Look up in product catalog if matching name
-  const desc = (tx.description || '').toLowerCase();
-  const matched = (productCatalog || []).find(p => p?.name && desc.includes(p.name.toLowerCase()));
-  if (matched && matched.costPrice > 0) {
-    const qty = Number(tx.quantity) || 1;
-    return matched.costPrice * qty;
   }
 
   // Fallback: estimate cost based on retail margin
@@ -127,7 +119,7 @@ function computeCogsForTransaction(tx, productCatalog = []) {
  * Computes complete financial analytics for a collection of transactions
  */
 function calculateFinancials(transactions = [], options = {}) {
-  const { productCatalog = [], previousCashBalance = 0 } = options;
+  const { previousCashBalance = 0 } = options;
 
   let salesRevenue = 0;
   let creditSales = 0;
@@ -165,7 +157,7 @@ function calculateFinancials(transactions = [], options = {}) {
       case 'SALES_REVENUE':
         salesRevenue += amount;
         cashSales += amount;
-        const cogsAmount = computeCogsForTransaction(rawTx, productCatalog);
+        const cogsAmount = computeCogsForTransaction(rawTx);
         totalCogs += cogsAmount;
         categorizedBreakdown.revenue.push(tx);
         break;
@@ -173,7 +165,7 @@ function calculateFinancials(transactions = [], options = {}) {
       case 'CREDIT_SALE':
         salesRevenue += amount;
         creditSales += amount;
-        const creditCogs = computeCogsForTransaction(rawTx, productCatalog);
+        const creditCogs = computeCogsForTransaction(rawTx);
         totalCogs += creditCogs;
         categorizedBreakdown.revenue.push(tx);
         break;
@@ -201,7 +193,7 @@ function calculateFinancials(transactions = [], options = {}) {
         break;
 
       case 'INVENTORY_RESTOCK':
-        // Inventory purchase - cash outflow into inventory asset, NOT immediate P&L expense
+        // Supplier/goods purchase - cash outflow, NOT immediate P&L expense
         inventoryPurchases += amount;
         categorizedBreakdown.inventoryPurchases.push(tx);
         break;

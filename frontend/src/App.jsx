@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getTransactions } from "./services/transactionService";
+import { getTransactions, deleteTransaction } from "./services/transactionService";
 import { getUserProfile } from "./services/authService";
 import { calculateFinancials, filterTodayTransactions } from "./services/financialEngine";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -22,7 +22,6 @@ import WeeklyPulse from "./components/pulse/weekly_pulse";
 import VoiceCoach from "./components/coach/VoiceCoach";
 import Profile from "./components/profile";
 import StoreProfile from "./components/StoreProfile";
-import InventoryAlert from "./components/InventoryAlert";
 import Email from "./components/Email";
 import MarketCategory from "./components/market_category";
 import LanguageSetting from "./components/language_setting";
@@ -64,7 +63,6 @@ const PATHS = {
   coach: "/coach",
   profile: "/profile",
   storeProfile: "/store-profile",
-  inventoryAlert: "/inventory-alerts",
   email: "/email",
   market_category: "/market-category",
   language_setting: "/language",
@@ -94,6 +92,7 @@ function App() {
   const [moneyIn, setMoneyIn] = useState(0);
   const [moneyOut, setMoneyOut] = useState(0);
   const [transactionsList, setTransactionsList] = useState([]);
+  const [transactionsRefreshKey, setTransactionsRefreshKey] = useState(0);
 
   // Audited Financial Engine States
   const [netProfit, setNetProfit] = useState(0);
@@ -204,6 +203,7 @@ function App() {
             iconBg: iconBg,
             iconColor: iconColor,
             rawDate: new Date(tx.date),
+            createdAt: tx.createdAt || tx.date,
           };
         });
 
@@ -226,7 +226,20 @@ function App() {
     };
 
     fetchData();
-  }, [location.pathname]);
+  }, [location.pathname, transactionsRefreshKey]);
+
+  // Erase a wrongly recorded entry (backend locks this to the first 24 hours)
+  const handleDeleteTransaction = async (transactionId) => {
+    await deleteTransaction(transactionId);
+    setTransactionsRefreshKey((key) => key + 1);
+  };
+
+  // Components that erase or add an entry ask the shell to reload balances
+  useEffect(() => {
+    const reloadLedger = () => setTransactionsRefreshKey((key) => key + 1);
+    window.addEventListener("transactionUpdated", reloadLedger);
+    return () => window.removeEventListener("transactionUpdated", reloadLedger);
+  }, []);
 
   // Inactivity Auto-Logout (5 minutes)
   useEffect(() => {
@@ -432,6 +445,7 @@ function App() {
               setMoneyIn={setMoneyIn}
               setMoneyOut={setMoneyOut}
               setTransactionsList={setTransactionsList}
+              onDeleteTransaction={handleDeleteTransaction}
             />
           </RequireAuth>
         }
@@ -527,6 +541,7 @@ function App() {
               balance={balance}
               transactionsList={transactionsList}
               businessName={businessName}
+              onDeleteTransaction={handleDeleteTransaction}
             />
           </RequireAuth>
         }
@@ -614,17 +629,6 @@ function App() {
               setLocationStr={setLocationStr}
               businessType={businessType}
               setBusinessType={setBusinessType}
-            />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path={PATHS.inventoryAlert}
-        element={
-          <RequireAuth>
-            <InventoryAlert
-              onNavigate={handleNavigate}
-              onBack={() => handleBack("profile")}
             />
           </RequireAuth>
         }
@@ -743,9 +747,9 @@ function App() {
 
       {/* Direct profile settings URL aliases */}
       <Route path="/profile/store" element={<Navigate to={PATHS.storeProfile} replace state={{ from: "profile" }} />} />
-      <Route path="/profile/alerts" element={<Navigate to={PATHS.inventoryAlert} replace state={{ from: "profile" }} />} />
-      <Route path="/profile/inventory" element={<Navigate to={PATHS.inventoryAlert} replace state={{ from: "profile" }} />} />
-      <Route path="/profile/inventory-alerts" element={<Navigate to={PATHS.inventoryAlert} replace state={{ from: "profile" }} />} />
+      <Route path="/profile/alerts" element={<Navigate to={PATHS.profile} replace state={{ from: "profile" }} />} />
+      <Route path="/profile/inventory" element={<Navigate to={PATHS.profile} replace state={{ from: "profile" }} />} />
+      <Route path="/profile/inventory-alerts" element={<Navigate to={PATHS.profile} replace state={{ from: "profile" }} />} />
       <Route path="/profile/category" element={<Navigate to={PATHS.market_category} replace state={{ from: "profile" }} />} />
       <Route path="/profile/market-category" element={<Navigate to={PATHS.market_category} replace state={{ from: "profile" }} />} />
       <Route path="/profile/language" element={<Navigate to={PATHS.language_setting} replace state={{ from: "profile" }} />} />

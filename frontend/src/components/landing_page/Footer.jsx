@@ -110,10 +110,10 @@ export default function Footer({ onNavigate }) {
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('inventory-section', 'home')}
+                onClick={() => scrollToSection('debtors-section', 'credit')}
                 className="text-left text-sm font-medium text-gray-600 hover:text-emerald-800 transition-colors cursor-pointer py-0.5"
               >
-                Stock & Inventory
+                Credit Readiness
               </button>
             </div>
           </div>

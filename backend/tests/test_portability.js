@@ -3,7 +3,6 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const WelcomeUser = require('../src/models/WelcomeUser');
-const Product = require('../src/models/Product');
 const Transaction = require('../src/models/Transaction');
 const Debtor = require('../src/models/Debtor');
 const DataExport = require('../src/models/DataExport');
@@ -15,7 +14,7 @@ async function runTests() {
 
   const testEmail = 'export_test_trader@marketpulse.com';
 
-  // 1. Create or find test user with products and transactions
+  // 1. Create or find test user with transactions
   let user = await WelcomeUser.findOne({ email: testEmail });
   if (!user) {
     user = await WelcomeUser.create({
@@ -31,17 +30,7 @@ async function runTests() {
     console.log('Created test user:', user.email);
   }
 
-  // 2. Ensure test products exist
-  const existingProducts = await Product.find({ user: user._id });
-  if (existingProducts.length === 0) {
-    await Product.create([
-      { user: user._id, name: 'Royal Stallion Rice 50kg', category: 'Grains', price: 78000, quantityInStock: 50 },
-      { user: user._id, name: 'Golden Penny Sugar 50kg', category: 'Provisions', price: 62000, quantityInStock: 25 },
-    ]);
-    console.log('Created sample products for test user');
-  }
-
-  // 3. Ensure sample transactions exist
+  // 2. Ensure sample transactions exist
   const existingTx = await Transaction.find({ user: user._id });
   if (existingTx.length === 0) {
     await Transaction.create([
@@ -51,31 +40,28 @@ async function runTests() {
     console.log('Created sample transactions for test user');
   }
 
-  // 4. Test collectUserData
+  // 3. Test collectUserData
   console.log('\n--- Test 1: collectUserData ---');
   const collected = await PortabilityService.collectUserData(user._id, user.email);
   console.log('User businessName:', collected.user.businessName);
-  console.log('Products count:', collected.products.length);
   console.log('Transactions count:', collected.transactions.length);
-  console.assert(collected.products.length > 0, 'Products should not be empty');
   console.assert(collected.transactions.length > 0, 'Transactions should not be empty');
   console.log('PASS: collectUserData successful');
 
-  // 5. Test CSV generation
+  // 4. Test CSV generation
   console.log('\n--- Test 2: buildCsvExport ---');
   const csvContent = PortabilityService.buildCsvExport(collected);
   console.assert(csvContent.includes('Chijioke Super Stores'), 'CSV should contain business name');
-  console.assert(csvContent.includes('Royal Stallion Rice'), 'CSV should contain product name');
-  console.assert(csvContent.includes('[SECTION: INVENTORY & STOCK]'), 'CSV should contain inventory section');
+  console.assert(csvContent.includes('[SECTION: TRANSACTIONS & TRADE HISTORY]'), 'CSV should contain transactions section');
   console.log('CSV Preview:\n' + csvContent.slice(0, 300) + '...');
   console.log('PASS: buildCsvExport successful');
 
-  // 6. Test JSON generation
+  // 5. Test JSON generation
   console.log('\n--- Test 3: buildJsonExport ---');
   const jsonContent = PortabilityService.buildJsonExport(collected);
   const parsedJson = JSON.parse(jsonContent);
   console.assert(parsedJson.metadata.account_email === testEmail, 'JSON metadata should match email');
-  console.assert(Array.isArray(parsedJson.inventory) && parsedJson.inventory.length > 0, 'JSON inventory should have items');
+  console.assert(Array.isArray(parsedJson.transactions) && parsedJson.transactions.length > 0, 'JSON transactions should have entries');
   console.log('PASS: buildJsonExport successful');
 
   // 7. Test Security Check (PIN validation)

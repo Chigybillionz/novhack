@@ -3,7 +3,6 @@ import StockpileHero from './StockpileHero';
 import ProductShowcaseSection from './ProductShowcaseSection';
 import VoiceAISection from './VoiceAISection';
 import MarketStorySection from './MarketStorySection';
-import InventorySection from './InventorySection';
 import IntelligenceSection from './IntelligenceSection';
 import WeeklyPulseSection from './WeeklyPulseSection';
 import FinalCTA from './FinalCTA';
@@ -31,23 +30,18 @@ export default function LandingPage({ onNavigate }) {
       {/* 4. Market Hustle Story */}
       <MarketStorySection />
 
-      {/* 5. Inventory Management Section */}
-      <div id="inventory-section">
-        <InventorySection />
-      </div>
-
-      {/* 6. Financial Intelligence Section */}
+      {/* 5. Financial Intelligence Section */}
       <IntelligenceSection />
 
-      {/* 7. Debtors Tracking & Weekly Pulse */}
+      {/* 6. Debtors Tracking & Weekly Pulse */}
       <div id="debtors-section">
         <WeeklyPulseSection />
       </div>
 
-      {/* 8. Final CTA */}
+      {/* 7. Final CTA */}
       <FinalCTA onNavigate={onNavigate} />
 
-      {/* 9. Product & Resources Footer */}
+      {/* 8. Product & Resources Footer */}
       <Footer onNavigate={onNavigate} />
     </div>
   );

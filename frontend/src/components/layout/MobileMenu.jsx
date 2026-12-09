@@ -7,7 +7,6 @@ const SECTIONS = [
     items: [
       { icon: "store", labelKey: "menu_store_profile", target: "storeProfile" },
       { icon: "tag", labelKey: "menu_market_category", target: "market_category" },
-      { icon: "bell", labelKey: "menu_inventory_alerts", target: "inventoryAlert" },
     ],
   },
   {

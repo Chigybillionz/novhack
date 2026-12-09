@@ -1,19 +1,11 @@
-import { useState } from 'react';
 import {
-  FileText,
   Share2,
   Printer,
   X,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle2,
-  AlertCircle,
-  ShoppingBag,
   ArrowDownLeft,
   ArrowUpRight,
   Sparkles
 } from 'lucide-react';
-import { getTotalGoodsValuation } from '../../services/productService';
 import { calculateFinancials, filterTodayTransactions } from '../../services/financialEngine';
 
 export default function DailyClosingInvoiceModal({
@@ -49,7 +41,6 @@ export default function DailyClosingInvoiceModal({
   const effectiveProfit = netProfit !== null && netProfit !== undefined ? netProfit : todayFinancials.netProfit;
   const effectiveCashFlow = netCashFlow !== null && netCashFlow !== undefined ? netCashFlow : (todayFinancials.netCashFlow || (moneyIn - moneyOut));
   const isProfit = effectiveProfit >= 0;
-  const totalGoods = getTotalGoodsValuation();
 
   // Daily Savings Advice (Suggested to take home vs keep in business)
   const suggestedSave = isProfit && effectiveProfit > 0
@@ -87,11 +78,10 @@ ${isProfit ? '🎉 *VERDICT: TODAY IS PROFIT!*' : '⚠️ *VERDICT: COSTS EXCEED
 • Cash Inflow: ₦${Math.round(todayFinancials.totalCashInflow || moneyIn).toLocaleString('en-NG')}
 • Cash Outflow: ₦${Math.round(todayFinancials.totalCashOutflow || moneyOut).toLocaleString('en-NG')}
 • Net Cash Flow: ${effectiveCashFlow >= 0 ? '+' : '-'}₦${Math.abs(Math.round(effectiveCashFlow)).toLocaleString('en-NG')}
-• Shop Goods In Store: ₦${totalGoods.toLocaleString('en-NG')}
 ${isProfit && effectiveProfit > 0 ? `----------------------------------
 💡 *DAILY SAVINGS ADVICE:*
 • Suggested to Take Home / Save: ₦${Math.round(suggestedSave).toLocaleString('en-NG')}
-• Keep in Shop for Restock: ₦${Math.round(keepInBusiness).toLocaleString('en-NG')}` : ''}
+• Keep in Shop for Purchases & Bills: ₦${Math.round(keepInBusiness).toLocaleString('en-NG')}` : ''}
 ----------------------------------
 Tracked securely on Stockpile`;
 
@@ -306,7 +296,7 @@ Tracked securely on Stockpile`;
             </div>
 
             <p style={{ margin: 0, fontSize: 11, color: '#9f1239', fontWeight: 500 }}>
-              Summary of all inventory restocking, transportation, feeding, and shop operating expenses.
+              Summary of supplier purchases, transportation, feeding, and shop operating expenses.
             </p>
 
             {expenseTxs.length > 0 && (
@@ -422,7 +412,7 @@ Tracked securely on Stockpile`;
             </div>
             {todayFinancials.inventoryPurchases > 0 && (
               <div style={{ fontSize: 11, color: '#0369a1', marginTop: 4 }}>
-                📦 ₦{todayFinancials.inventoryPurchases.toLocaleString()} cash was invested into shop restock
+                📦 ₦{todayFinancials.inventoryPurchases.toLocaleString()} cash went out for supplier purchases
               </div>
             )}
           </div>
@@ -447,28 +437,11 @@ Tracked securely on Stockpile`;
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: '#047857', lineHeight: 1.4 }}>
-                Based on today's profit, safely take home <strong>{fmtCurrency(suggestedSave)}</strong> for personal savings and keep <strong>{fmtCurrency(keepInBusiness)}</strong> in your business for restock and bills.
+                Based on today's profit, safely take home <strong>{fmtCurrency(suggestedSave)}</strong> for personal savings and keep <strong>{fmtCurrency(keepInBusiness)}</strong> in your business for supplier purchases and bills.
               </div>
             </div>
           )}
 
-          {/* Shop Goods Value Footnote */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: '#f8fafc',
-              padding: '10px 14px',
-              borderRadius: 10,
-              fontSize: 12,
-              color: '#475569',
-              border: '1px solid #e2e8f0',
-            }}
-          >
-            <span style={{ fontWeight: 600 }}>Total Shop Goods Value:</span>
-            <span style={{ fontWeight: 800, color: '#0f172a' }}>₦{totalGoods.toLocaleString('en-NG')}</span>
-          </div>
         </div>
 
         {/* Modal Action Buttons */}

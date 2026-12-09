@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Transaction = require('../models/Transaction');
-const Product = require('../models/Product');
 const WelcomeUser = require('../models/WelcomeUser');
 const Debtor = require('../models/Debtor');
 const Notification = require('../models/Notification');
@@ -13,6 +12,11 @@ const {
 } = require('../utils/merchantTag');
 
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// A wrongly recorded entry can be erased for this long after it was added.
+// The lock is based on when the row was created, not the trade date, so a
+// backdated entry still gets a full 24h correction window.
+const DELETE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // @desc    Get transactions for logged in user
 // @route   GET /api/transactions
@@ -53,8 +57,7 @@ const getFinancialSummary = async (req, res) => {
       date: { $gte: startDate, $lte: now },
     }).sort({ date: -1 }).lean();
 
-    const products = await Product.find({ user: req.user.id }).lean();
-    const summary = calculateFinancials(transactions, { productCatalog: products });
+    const summary = calculateFinancials(transactions);
 
     res.status(200).json({
       period,
@@ -84,7 +87,6 @@ const createTransaction = async (req, res) => {
       costPrice,
       quantity,
       cogs,
-      productId,
       isCreditRecovery,
       relatedCreditId,
     } = req.body;
@@ -111,7 +113,6 @@ const createTransaction = async (req, res) => {
       costPrice: costPrice || 0,
       quantity: quantity || 1,
       cogs: cogs || 0,
-      productId: productId || null,
       isCreditRecovery: Boolean(isCreditRecovery),
       relatedCreditId: relatedCreditId || null,
       date: date || Date.now(),
@@ -121,6 +122,105 @@ const createTransaction = async (req, res) => {
   } catch (error) {
     console.error('Error creating transaction:', error);
     res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Erase a wrongly recorded transaction within 24 hours of creating it
+// @route   DELETE /api/transactions/:id
+// @access  Private
+const deleteTransaction = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid transaction id' });
+    }
+
+    const transaction = await Transaction.findOne({ _id: id, user: req.user.id });
+    if (!transaction) {
+      return res.status(404).json({ message: 'Transaction not found' });
+    }
+
+    const recordedAt = transaction.createdAt ? new Date(transaction.createdAt).getTime() : 0;
+    const age = Date.now() - recordedAt;
+
+    if (!recordedAt || age > DELETE_WINDOW_MS) {
+      return res.status(403).json({
+        message:
+          'This transaction is locked. Entries can only be erased within 24 hours of being recorded.',
+        code: 'TRANSACTION_LOCKED',
+        ...(recordedAt ? { lockedAt: new Date(recordedAt + DELETE_WINDOW_MS) } : {}),
+      });
+    }
+
+    // Keep credit records in sync when the erased entry came from a credit sale or repayment
+    if (transaction.relatedCreditId) {
+      try {
+        const debtor = await Debtor.findById(transaction.relatedCreditId);
+        if (debtor) {
+          const amount = Number(transaction.amount) || 0;
+          const isRepayment = Boolean(transaction.isCreditRecovery);
+
+          if (isRepayment) {
+            debtor.totalOwed = (debtor.totalOwed || 0) + amount;
+            debtor.resolvedAmount = Math.max(0, (debtor.resolvedAmount || 0) - amount);
+            const repaymentIndex = debtor.transactions.reduce(
+              (lastIndex, entry, index) =>
+                entry.type === 'REPAYMENT' && Math.abs((Number(entry.amount) || 0) - amount) < 0.01
+                  ? index
+                  : lastIndex,
+              -1
+            );
+            if (repaymentIndex !== -1) debtor.transactions.splice(repaymentIndex, 1);
+          } else {
+            debtor.totalOwed = Math.max(0, (debtor.totalOwed || 0) - amount);
+            debtor.originalAmount = Math.max(0, (debtor.originalAmount || 0) - amount);
+            const creditEntryIndex = debtor.transactions.reduce(
+              (lastIndex, entry, index) =>
+                entry.type === 'CREDIT_SALE' && Math.abs((Number(entry.amount) || 0) - amount) < 0.01
+                  ? index
+                  : lastIndex,
+              -1
+            );
+            if (creditEntryIndex !== -1) debtor.transactions.splice(creditEntryIndex, 1);
+          }
+
+          const nothingLeft =
+            debtor.totalOwed <= 0 && (debtor.resolvedAmount || 0) <= 0 && !debtor.transactions.length;
+
+          if (nothingLeft && !isRepayment) {
+            // The credit sale was the only thing on this record — remove it entirely
+            await Debtor.deleteOne({ _id: debtor._id });
+          } else {
+            if (debtor.totalOwed <= 0) {
+              debtor.totalOwed = 0;
+              debtor.status = 'RESOLVED';
+              debtor.resolvedAt = new Date();
+            } else if ((debtor.resolvedAmount || 0) > 0) {
+              debtor.status = 'PARTIALLY_PAID';
+            } else {
+              debtor.status = 'ACTIVE';
+              debtor.resolvedAt = null;
+            }
+
+            await debtor.save();
+          }
+        }
+      } catch (debtorErr) {
+        console.warn('Could not reverse linked credit record:', debtorErr.message);
+      }
+    }
+
+    await transaction.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      id: transaction._id,
+      message: 'Transaction erased. Your ledger and scores have been recalculated.',
+    });
+  } catch (error) {
+    console.error('Error deleting transaction:', error);
+    res.status(500).json({ message: 'Server Error deleting transaction' });
   }
 };
 
@@ -255,7 +355,7 @@ const transferToMerchant = async (req, res) => {
       user: payerUser._id,
       type: 'Expense',
       amount: numAmount,
-      category: category === 'INVENTORY_RESTOCK' ? 'Supplier Restock / Inventory' : (category || 'Supplier Payment'),
+      category: category === 'INVENTORY_RESTOCK' ? 'Supplier Purchases' : (category || 'Supplier Payment'),
       description: payerTxDescription,
       financialClass: category === 'INVENTORY_RESTOCK' ? 'INVENTORY_RESTOCK' : 'OPERATING_EXPENSE',
       date: new Date(),
@@ -358,6 +458,7 @@ module.exports = {
   getTransactions,
   getFinancialSummary,
   createTransaction,
+  deleteTransaction,
   lookupMerchant,
   transferToMerchant,
 };

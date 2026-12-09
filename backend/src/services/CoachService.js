@@ -1,6 +1,5 @@
 const Transaction = require("../models/Transaction");
 const Debtor = require("../models/Debtor");
-const Product = require("../models/Product");
 const WelcomeUser = require("../models/WelcomeUser");
 const { calculateFinancials } = require("../utils/financialEngine");
 const { generateTtsAudio } = require("./WeeklySummaryService");
@@ -33,10 +32,9 @@ function startOfTodayMs() {
  * Queries live MongoDB data for a merchant and builds a grounded financial snapshot.
  */
 async function buildMerchantSnapshot(userId) {
-  const [user, transactions, products] = await Promise.all([
+  const [user, transactions] = await Promise.all([
     WelcomeUser.findById(userId).lean(),
     Transaction.find({ user: userId }).sort({ date: -1 }).limit(300).lean(),
-    Product.find({ user: userId }).lean(),
   ]);
 
   const debtors = user?.email
@@ -91,23 +89,6 @@ async function buildMerchantSnapshot(userId) {
     (d) => d.dueDate && new Date(d.dueDate).getTime() < nowMs
   );
 
-  // Inventory
-  const lowStockItems = products
-    .filter(
-      (p) =>
-        (Number(p.quantityInStock) || 0) <= (Number(p.lowStockThreshold) || 10)
-    )
-    .sort((a, b) => (Number(a.quantityInStock) || 0) - (Number(b.quantityInStock) || 0));
-
-  const outOfStockItems = products.filter(
-    (p) => (Number(p.quantityInStock) || 0) <= 0
-  );
-
-  const totalInventoryValue = products.reduce(
-    (sum, p) => sum + (Number(p.price) || 0) * (Number(p.quantityInStock) || 0),
-    0
-  );
-
   return {
     merchant: {
       businessName: user?.businessName || "My Store",
@@ -152,17 +133,6 @@ async function buildMerchantSnapshot(userId) {
         isOverdue: Boolean(d.dueDate && new Date(d.dueDate).getTime() < nowMs),
       })),
     },
-    inventory: {
-      totalProducts: products.length,
-      totalValue: totalInventoryValue,
-      lowStockCount: lowStockItems.length,
-      outOfStockCount: outOfStockItems.length,
-      lowStockItems: lowStockItems.slice(0, 5).map((p) => ({
-        name: p.name,
-        quantity: Number(p.quantityInStock) || 0,
-        threshold: Number(p.lowStockThreshold) || 10,
-      })),
-    },
   };
 }
 
@@ -172,7 +142,6 @@ async function buildMerchantSnapshot(userId) {
 function buildFallbackCoachAnswer(question, snapshot, language) {
   const q = (question || "").toLowerCase();
   const topDebtor = snapshot.debtors.topDebtors[0];
-  const lowItem = snapshot.inventory.lowStockItems[0];
   const isPidgin = language === "Pidgin";
   const isEfik = language === "Efik";
 
@@ -208,45 +177,7 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
     };
   }
 
-  // 2. Inventory / low stock query
-  if (
-    q.includes("stock") ||
-    q.includes("finish") ||
-    q.includes("goods") ||
-    q.includes("restock") ||
-    q.includes("inventory") ||
-    q.includes("product") ||
-    q.includes("remain")
-  ) {
-    if (snapshot.inventory.totalProducts === 0) {
-      const answer = isPidgin
-        ? `You never add goods inside Stock Shelf yet. Add your products so I fit warn you before dem finish.`
-        : `You haven't added products to your Stock Shelf yet. Add items to track low-stock alerts.`;
-      return { answer, intent: "INVENTORY", suggestedAction: "Open Stock Shelf to add products." };
-    }
-
-    if (snapshot.inventory.lowStockCount === 0) {
-      const answer = isPidgin
-        ? `All ${snapshot.inventory.totalProducts} products for your shop still dey full! Total stock value na ${formatNaira(snapshot.inventory.totalValue)}.`
-        : `All ${snapshot.inventory.totalProducts} products in your store are well stocked, with a total retail value of ${formatNaira(snapshot.inventory.totalValue)}.`;
-      return { answer, intent: "INVENTORY", suggestedAction: "No urgent restock needed today." };
-    }
-
-    const names = snapshot.inventory.lowStockItems
-      .slice(0, 3)
-      .map((i) => `${i.name} (${i.quantity} left)`)
-      .join(", ");
-    const answer = isPidgin
-      ? `Chief, ${snapshot.inventory.lowStockCount} item(s) don near finish: ${names}. Make you restock before market full.`
-      : `You have ${snapshot.inventory.lowStockCount} low-stock item(s) needing restock: ${names}.`;
-    return {
-      answer,
-      intent: "INVENTORY",
-      suggestedAction: `Restock ${lowItem.name} soon to avoid missed sales.`,
-    };
-  }
-
-  // 3. Today performance
+  // 2. Today performance
   if (q.includes("today") || q.includes("mfịn") || q.includes("mfin")) {
     const answer = isPidgin
       ? `Today, you don record ${snapshot.today.txCount} trade(s) with sales of ${formatNaira(snapshot.today.salesRevenue)} and net profit of ${formatNaira(snapshot.today.netProfit)}.`
@@ -254,12 +185,12 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
     return { answer, intent: "PROFIT", suggestedAction: "Keep recording every sale until shop closes." };
   }
 
-  // 4. Default: Weekly profit & overall health summary
+  // 3. Default: Weekly profit & overall health summary
   const topSeller = snapshot.thisWeek.topSelling[0];
   const sellerNote = topSeller
     ? isPidgin
-      ? ` Your fast-moving item na ${topSeller.item} (${formatNaira(topSeller.total)}).`
-      : ` Your top seller is ${topSeller.item} (${formatNaira(topSeller.total)}).`
+      ? ` Your biggest money-in na ${topSeller.item} (${formatNaira(topSeller.total)}).`
+      : ` Your biggest income entry was ${topSeller.item} (${formatNaira(topSeller.total)}).`
     : "";
 
   const answer = isPidgin
@@ -283,7 +214,7 @@ Respond ONLY with valid JSON (no markdown, no code fences):
 {
   "transcript": "Exact words the merchant asked",
   "answer": "Clear, encouraging spoken-friendly answer in ${targetLanguage} (2 to 4 short sentences, no markdown or asterisks)",
-  "intent": "DEBTORS | PROFIT | INVENTORY | SUMMARY | GENERAL",
+  "intent": "DEBTORS | PROFIT | SUMMARY | GENERAL",
   "suggestedAction": "One short concrete action step"
 }
 
@@ -294,7 +225,7 @@ MERCHANT QUESTION:
 ${hasAudio ? "Listen to the attached audio (may be English, Nigerian Pidgin, Efik/Ibibio, Yoruba, Igbo, or Hausa), transcribe it into 'transcript', and answer it." : `"${question}"`}
 
 STRICT RULES:
-- Use ONLY the real numbers from the LIVE MONGODB LEDGER SNAPSHOT above. Never invent customers, products, or Naira figures.
+- Use ONLY the real numbers from the LIVE MONGODB LEDGER SNAPSHOT above. Never invent customers, sales, or Naira figures.
 - Reply in ${targetLanguage}. If ${targetLanguage} is Pidgin, use natural, respectful Nigerian Pidgin. If Efik, use clear Efik/Ibibio mixed with Nigerian Naira figures.
 - Do NOT use asterisks or markdown in "answer".
 - Keep "answer" concise so it sounds natural when spoken aloud.`;
@@ -386,8 +317,6 @@ async function answerMerchantQuestion({
       totalOwed: snapshot.debtors.totalOwed,
       activeDebtorsCount: snapshot.debtors.activeCount,
       topDebtor: snapshot.debtors.topDebtors[0] || null,
-      lowStockCount: snapshot.inventory.lowStockCount,
-      lowStockItems: snapshot.inventory.lowStockItems,
     },
   };
 }
