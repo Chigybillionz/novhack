@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { createTransaction, deleteTransaction } from "../../services/transactionService";
 import TransactionWindowNotice from "../transactions/TransactionWindowNotice";
-import { setupPin, verifyPin } from "../../services/authService";
+import { setupPin, verifyPin, checkHasPin } from "../../services/authService";
 import { addCreditTransaction } from "../../services/debtorService";
 import { useLanguage } from "../../i18n/LanguageContext";
 
@@ -89,8 +89,9 @@ export default function PulseTradePin({
   const [isErasing, setIsErasing] = useState(false);
   const [eraseError, setEraseError] = useState("");
 
-  // Determine mode: "create" | "confirm" | "verify"
-  const [mode, setMode] = useState(isChangeMode ? "verify" : "verify");
+  // Determine mode: "create" | "confirm" | "verify" (null while checking)
+  const [mode, setMode] = useState(isChangeMode ? "verify" : null);
+  const [isCheckingPin, setIsCheckingPin] = useState(!isChangeMode);
 
 
   const amountNum = transactionData?.amount !== undefined && transactionData?.amount !== null ? Number(transactionData.amount) : 15000;
@@ -98,17 +99,47 @@ export default function PulseTradePin({
 
   // On mount, check if user has a PIN (normal transaction flow only —
   // change mode always starts by verifying the current PIN).
+  //
+  // The cached `hasPin` flag is only a guess: on a fresh browser, after an
+  // auto-logout, or for accounts created before the PIN feature existed the
+  // cache can say "false" while the server already has a PIN. Trusting it
+  // showed existing users the two-step "create PIN" screens again (and would
+  // silently overwrite their real PIN), so the server is the source of truth.
   useEffect(() => {
     if (isChangeMode) {
       setMode("verify");
+      setIsCheckingPin(false);
       return;
     }
-    const hasPin = localStorage.getItem('hasPin');
-    if (hasPin === 'true') {
-      setMode("verify");
-    } else {
-      setMode("create");
-    }
+
+    let cancelled = false;
+
+    const resolvePinMode = async () => {
+      const userEmail = email || localStorage.getItem('email');
+      let hasPin = localStorage.getItem('hasPin') === 'true';
+
+      if (userEmail) {
+        try {
+          const res = await checkHasPin(userEmail);
+          if (typeof res?.hasPin === 'boolean') {
+            hasPin = res.hasPin;
+            localStorage.setItem('hasPin', hasPin ? 'true' : 'false');
+          }
+        } catch (err) {
+          console.warn("Could not check Trade PIN status, using cached value:", err);
+        }
+      }
+
+      if (!cancelled) {
+        setMode(hasPin ? "verify" : "create");
+        setIsCheckingPin(false);
+      }
+    };
+
+    resolvePinMode();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -395,6 +426,29 @@ export default function PulseTradePin({
 
   const showAmountCard = !isChangeMode;
   const showAmountInline = !isChangeMode && mode !== "confirm";
+
+  // Wait for the server's PIN check before showing the keypad — otherwise the
+  // screen flashes "create PIN" for users who already have one.
+  if (isCheckingPin) {
+    return (
+      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
+        <div className="flex flex-col items-center gap-4 text-slate-600">
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: "50%",
+              border: "3px solid #e2e8f0",
+              borderTopColor: "#052e16",
+              animation: "pinSpin 0.8s linear infinite",
+            }}
+          />
+          <p className="text-sm font-semibold">{t("pin_processing")}</p>
+          <style>{`@keyframes pinSpin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-8 lg:p-12 font-sans">

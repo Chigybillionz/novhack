@@ -35,13 +35,27 @@ function StopIcon() {
 export default function Listeng({ onNavigate, businessName }) {
   const recorderRef = useRef(null);
   const timerRef = useRef(null);
+  const isStartingRef = useRef(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [micError, setMicError] = useState(null);
 
   useEffect(() => {
     recorderRef.current = new VoiceRecorder();
-    
+
+    // The browser can silently drop the microphone mid-recording (another
+    // app claims it, the tab is suspended, permission is revoked). Reset the
+    // UI instead of leaving a dead "Listening..." timer on screen.
+    recorderRef.current.onUnexpectedStop = () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      setIsRecording(false);
+      setMicError("Recording stopped unexpectedly. Tap Start Recording to continue.");
+    };
+
     return () => {
       if (recorderRef.current) {
         recorderRef.current.stopMediaStream();
@@ -52,13 +66,32 @@ export default function Listeng({ onNavigate, businessName }) {
     };
   }, []);
 
+  // Mobile browsers occasionally hand back a stream whose audio track ends
+  // before MediaRecorder attaches, so the first start fails silently and the
+  // user has to tap again. Retry once before showing an error.
+  const startRecorder = async () => {
+    try {
+      return await recorderRef.current.startRecording();
+    } catch (firstErr) {
+      console.warn("First microphone start failed, retrying once:", firstErr);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return recorderRef.current.startRecording();
+    }
+  };
+
   const handleStartRecording = async () => {
+    // Guard against double taps starting two recorders (one tap can fire
+    // both touch and click events on mobile).
+    if (isStartingRef.current || isRecording) return;
+
+    isStartingRef.current = true;
+    setIsStarting(true);
     setMicError(null);
     try {
-      await recorderRef.current.startRecording();
+      await startRecorder();
       setIsRecording(true);
       setRecordSeconds(0);
-      
+
       timerRef.current = setInterval(() => {
         setRecordSeconds((prev) => prev + 1);
       }, 1000);
@@ -69,6 +102,9 @@ export default function Listeng({ onNavigate, businessName }) {
           ? "Microphone access was denied. Please allow microphone permissions in your browser to record your trade."
           : `Could not access microphone: ${err.message || "Unknown error"}`
       );
+    } finally {
+      isStartingRef.current = false;
+      setIsStarting(false);
     }
   };
 
@@ -217,12 +253,14 @@ export default function Listeng({ onNavigate, businessName }) {
               type="button" 
               className="listening-stop cursor-pointer"
               onClick={handleStartRecording}
-              style={{ background: '#052e16' }}
+              disabled={isStarting}
+              aria-busy={isStarting}
+              style={{ background: isStarting ? '#0a4a2e' : '#052e16', cursor: isStarting ? 'wait' : 'pointer' }}
             >
               <div style={{ width: 20, height: 20, flexShrink: 0, marginRight: 4 }}>
                 <MicrophoneIcon />
               </div>
-              <span>Start Recording</span>
+              <span>{isStarting ? 'Starting...' : 'Start Recording'}</span>
             </button>
           ) : (
             <button 

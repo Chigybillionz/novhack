@@ -6,6 +6,10 @@ export class VoiceRecorder {
     this.isSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
     this.startTime = null;
     this.selectedMimeType = '';
+    // Set by the caller so the UI can react when the browser kills the
+    // recording on its own (e.g. the mic is claimed by another app).
+    this.onUnexpectedStop = null;
+    this.expectedStop = false;
   }
 
   isRecorderSupported() {
@@ -25,6 +29,7 @@ export class VoiceRecorder {
       
       this.audioChunks = [];
       this.startTime = new Date();
+      this.expectedStop = false;
       
       // Request microphone access with progressive fallback for mobile/Safari compatibility
       try {
@@ -45,6 +50,20 @@ export class VoiceRecorder {
       if (!audioTracks || audioTracks.length === 0) {
         throw new Error("No audio tracks available from microphone");
       }
+
+      // If the browser ends the audio track (permission revoked, mic taken by
+      // another app, tab suspended) the recorder dies silently. Surface it.
+      audioTracks.forEach((track) => {
+        track.addEventListener('ended', () => {
+          if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            try {
+              this.mediaRecorder.stop();
+            } catch (stopErr) {
+              console.warn('Could not stop recorder after track ended:', stopErr);
+            }
+          }
+        });
+      });
 
       // Detect best supported MIME type across Chrome, Firefox, Safari iOS/macOS
       const mimeTypes = [
@@ -74,6 +93,15 @@ export class VoiceRecorder {
       this.mediaRecorder.onerror = (event) => {
         console.error("MediaRecorder error:", event.error);
         this.stopMediaStream();
+        if (!this.expectedStop && this.onUnexpectedStop) {
+          this.onUnexpectedStop(event.error);
+        }
+      };
+
+      this.mediaRecorder.onstop = () => {
+        if (!this.expectedStop && this.onUnexpectedStop) {
+          this.onUnexpectedStop();
+        }
       };
 
       // Start recording with a timeslice to get frequent data events
@@ -102,6 +130,8 @@ export class VoiceRecorder {
         reject(new Error("Recording already stopped"));
         return;
       }
+
+      this.expectedStop = true;
 
       this.mediaRecorder.onstop = () => {
         try {
