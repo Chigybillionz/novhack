@@ -335,6 +335,8 @@ const translations = {
     "credit_no_debtors": "No debtors recorded",
     "credit_all_settled": "All accounts are settled up!",
     "credit_no_phone": "No phone number available for this debtor.",
+    "credit_add_whatsapp": "Add WhatsApp",
+    "credit_add_whatsapp_hint": "Add this customer's WhatsApp number to send reminders.",
     "credit_remind_msg": "Hello {name}, this is a friendly reminder from {store} regarding your outstanding balance of {amount}. Thank you!",
     "pulse_title": "Weekly Pulse",
     "pulse_tab_daily": "Daily",

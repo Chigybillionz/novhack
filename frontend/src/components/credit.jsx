@@ -3,6 +3,7 @@ import AppShell from './layout/AppShell';
 import Header from './home/Header';
 import NavigationBar from './home/NavigationBar';
 import { getDebtors, logReminder, resolveCredit } from '../services/debtorService';
+import { buildWhatsAppLink, formatWhatsAppNumber, normalizeWhatsAppNumber } from '../services/whatsapp';
 import { useLanguage } from '../i18n/LanguageContext';
 
 function MessageIcon() {
@@ -66,8 +67,9 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
 
   const handleRemind = async (e) => {
     e.stopPropagation();
-    if (!debtor.phoneNumber) {
-      onToast(t("credit_no_phone", "No phone number available for this debtor."));
+    if (!normalizeWhatsAppNumber(debtor.phoneNumber)) {
+      onToast(t("credit_add_whatsapp_hint", "Add this customer's WhatsApp number to send reminders."));
+      if (onNavigate) onNavigate(`credit/${debtor._id}`);
       return;
     }
 
@@ -82,19 +84,12 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
       }
     }
 
-    let phone = debtor.phoneNumber.trim();
-    if (phone.startsWith('0')) {
-      phone = '234' + phone.substring(1); // Nigerian default
-    } else if (phone.startsWith('+')) {
-      phone = phone.substring(1);
-    }
-
     const message = t("credit_remind_msg", "Hello {name}, this is a friendly reminder from {store} regarding your outstanding balance of {amount}. Thank you!", {
       name: debtor.customerName,
       store: businessName || "Stockpile",
       amount: `₦${debtor.totalOwed.toLocaleString()}`
     });
-    const waLink = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const waLink = buildWhatsAppLink(debtor.phoneNumber, message);
 
     setReminding(true);
     try {
@@ -129,7 +124,7 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
 
       <div className="credit-debtor-main">
         <h3>{debtor.customerName}</h3>
-        <p>{debtor.phoneNumber || t("credit_no_phone", "No phone number available for this debtor.")}</p>
+        <p>{debtor.phoneNumber ? formatWhatsAppNumber(debtor.phoneNumber) : t("credit_no_phone", "No phone number available for this debtor.")}</p>
         <div>
           <strong className={isOverdue ? "credit-amount-overdue" : ""}>
             ₦{debtor.totalOwed.toLocaleString()}
@@ -154,7 +149,11 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
           onClick={handleRemind} 
           disabled={reminding}
         >
-          <MessageIcon />{reminding ? t("common_sending", "Sending...") : t("credit_remind", "Remind")}
+          <MessageIcon />{reminding
+            ? t("common_sending", "Sending...")
+            : normalizeWhatsAppNumber(debtor.phoneNumber)
+              ? t("credit_remind", "Remind")
+              : t("credit_add_whatsapp", "Add WhatsApp")}
         </button>
         <button 
           type="button" 
@@ -191,7 +190,7 @@ function ResolvedDebtorCard({ debtor, onNavigate, t }) {
 
       <div className="credit-debtor-main">
         <h3>{debtor.customerName}</h3>
-        <p>{debtor.phoneNumber || t("credit_no_phone", "No phone number available for this debtor.")}</p>
+        <p>{debtor.phoneNumber ? formatWhatsAppNumber(debtor.phoneNumber) : t("credit_no_phone", "No phone number available for this debtor.")}</p>
         <div className="credit-resolved-meta">
           <span className="credit-resolved-badge-text">
             {t("credit_resolved_prefix", "Resolved")}: <strong>₦{resolvedAmt.toLocaleString()}</strong>

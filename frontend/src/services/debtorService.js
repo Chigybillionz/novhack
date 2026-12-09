@@ -32,6 +32,16 @@ export const resolveCredit = async (debtorId, amount, description, email) => {
 };
 
 /**
+ * Saves the customer's WhatsApp number so reminders can reach them.
+ */
+export const updateDebtorPhone = async (debtorId, email, phoneNumber) => {
+  return apiClient(`/debtors/${debtorId}/phone`, {
+    method: 'PATCH',
+    body: JSON.stringify({ email, phoneNumber }),
+  });
+};
+
+/**
  * Logs a reminder for a debtor and checks 24h cooldown
  */
 export const logReminder = async (debtorId, email, channel, message) => {

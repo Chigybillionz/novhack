@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import AppShell from './layout/AppShell';
-import { logRepayment, logReminder } from '../services/debtorService';
+import { logRepayment, logReminder, updateDebtorPhone } from '../services/debtorService';
+import { buildWhatsAppLink, formatWhatsAppNumber, normalizeWhatsAppNumber } from '../services/whatsapp';
 import apiClient from '../services/api';
 import { ChevronLeft, MessageSquare, Bell, BellOff } from 'lucide-react';
 
@@ -13,7 +14,10 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
   const [repayAmount, setRepayAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reminding, setReminding] = useState(false);
+  const [phoneInput, setPhoneInput] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
   const [toastNotice, setToastNotice] = useState(null);
+  const phoneInputRef = useRef(null);
 
   const showToast = (msg) => {
     setToastNotice(msg);
@@ -24,6 +28,7 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
     try {
       const res = await apiClient(`/debtors/${id}`);
       setDebtor(res);
+      setPhoneInput(res?.phoneNumber || '');
     } catch (error) {
       console.error("Failed to fetch debtor", error);
     } finally {
@@ -59,10 +64,35 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
     }
   };
 
+  const handleSavePhone = async () => {
+    if (!debtor) return;
+    if (!normalizeWhatsAppNumber(phoneInput)) {
+      showToast("Enter a valid WhatsApp number, e.g. 0803 123 4567 or +234 803 123 4567");
+      phoneInputRef.current?.focus();
+      return;
+    }
+
+    setSavingPhone(true);
+    try {
+      const effectiveEmail = email || localStorage.getItem('email') || debtor.merchantEmail;
+      const res = await updateDebtorPhone(debtor._id, effectiveEmail, phoneInput);
+      setDebtor(prev => ({ ...prev, phoneNumber: res.phoneNumber }));
+      setPhoneInput(res.phoneNumber || '');
+      showToast(res.phoneNumber
+        ? `WhatsApp number saved. Reminders go to ${formatWhatsAppNumber(res.phoneNumber)}.`
+        : "WhatsApp number removed.");
+    } catch (error) {
+      showToast(error.message || "Failed to save the WhatsApp number.");
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
   const handleRemind = async () => {
     if (!debtor) return;
-    if (!debtor.phoneNumber) {
-      showToast("No phone number available for this debtor.");
+    if (!normalizeWhatsAppNumber(debtor.phoneNumber)) {
+      showToast("Add this customer's WhatsApp number first.");
+      phoneInputRef.current?.focus();
       return;
     }
 
@@ -77,15 +107,8 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
       }
     }
 
-    let phone = debtor.phoneNumber.trim();
-    if (phone.startsWith('0')) {
-      phone = '234' + phone.substring(1);
-    } else if (phone.startsWith('+')) {
-      phone = phone.substring(1);
-    }
-
     const message = `Hello ${debtor.customerName}, this is a friendly reminder from ${businessName || "Stockpile"} regarding your outstanding balance of ₦${debtor.totalOwed.toLocaleString()}. Thank you!`;
-    const waLink = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const waLink = buildWhatsAppLink(debtor.phoneNumber, message);
 
     setReminding(true);
     try {
@@ -140,7 +163,7 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
       onNavigate={onNavigate}
       businessName={businessName}
       title={debtor.customerName}
-      subtitle={debtor.phoneNumber || 'No phone number'}
+      subtitle={debtor.phoneNumber ? formatWhatsAppNumber(debtor.phoneNumber) : 'No WhatsApp number yet'}
     >
       <main className="credit-page" style={{ paddingBottom: '100px' }}>
         <header className="store-profile-topbar" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -218,10 +241,63 @@ export default function DebtorProfile({ onNavigate, businessName, email }) {
                   }}
                 >
                   <MessageSquare size={18} />
-                  {reminding ? 'Sending...' : 'Remind'}
+                  {reminding ? 'Sending...' : normalizeWhatsAppNumber(debtor.phoneNumber) ? 'Remind' : 'Add number'}
                 </button>
               )}
             </div>
+          </div>
+        </section>
+
+        {/* Customer WhatsApp number */}
+        <section style={{ padding: '16px 20px 0' }}>
+          <div style={{ border: '1px solid #E5E7EB', borderRadius: '14px', padding: '16px', background: '#F9FAFB' }}>
+            <label htmlFor="debtor-whatsapp" style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              Customer WhatsApp number
+            </label>
+            <p style={{ fontSize: '12.5px', color: '#6B7280', margin: '6px 0 12px' }}>
+              Reminders open WhatsApp with the message ready — you just tap send on your own WhatsApp line.
+            </p>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <input
+                id="debtor-whatsapp"
+                ref={phoneInputRef}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phoneInput}
+                onChange={(e) => setPhoneInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSavePhone();
+                  }
+                }}
+                placeholder="0803 123 4567"
+                style={{ flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '15px', background: '#ffffff' }}
+              />
+              <button
+                type="button"
+                onClick={handleSavePhone}
+                disabled={savingPhone || !phoneInput.trim()}
+                style={{
+                  padding: '12px 18px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: '#111827',
+                  color: '#ffffff',
+                  fontWeight: '700',
+                  cursor: savingPhone || !phoneInput.trim() ? 'not-allowed' : 'pointer',
+                  opacity: savingPhone || !phoneInput.trim() ? 0.5 : 1
+                }}
+              >
+                {savingPhone ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+            {debtor.phoneNumber && (
+              <p style={{ fontSize: '12.5px', color: '#059669', margin: '10px 0 0', fontWeight: '600' }}>
+                Reminders go to {formatWhatsAppNumber(debtor.phoneNumber)}
+              </p>
+            )}
           </div>
         </section>
 

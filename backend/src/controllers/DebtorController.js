@@ -2,6 +2,7 @@ const Debtor = require('../models/Debtor');
 const Notification = require('../models/Notification');
 const WelcomeUser = require('../models/WelcomeUser');
 const Transaction = require('../models/Transaction');
+const { normalizeWhatsAppNumber } = require('../utils/phone');
 
 // Get all debtors for a merchant
 const getDebtors = async (req, res) => {
@@ -50,6 +51,8 @@ const addCreditTransaction = async (req, res) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
+    const normalizedPhone = normalizeWhatsAppNumber(phoneNumber);
+
     let debtor = await Debtor.findOne({ 
       merchantEmail: new RegExp(`^${email}$`, 'i'), 
       customerName: { $regex: new RegExp(`^${customerName}$`, 'i') } 
@@ -68,13 +71,13 @@ const addCreditTransaction = async (req, res) => {
       debtor.transactions.push(transaction);
       debtor.status = 'ACTIVE';
       if (dueDate) debtor.dueDate = new Date(dueDate);
-      if (phoneNumber && !debtor.phoneNumber) debtor.phoneNumber = phoneNumber;
+      if (normalizedPhone && !debtor.phoneNumber) debtor.phoneNumber = normalizedPhone;
       await debtor.save();
     } else {
       debtor = new Debtor({
         merchantEmail: email,
         customerName,
-        phoneNumber,
+        phoneNumber: normalizedPhone || undefined,
         originalAmount: Number(amount),
         totalOwed: Number(amount),
         status: 'ACTIVE',
@@ -209,6 +212,52 @@ const resolveCredit = async (req, res) => {
   }
 };
 
+// Save the customer's WhatsApp number so reminders can reach them
+const updateDebtorPhone = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email, phoneNumber } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Merchant email is required' });
+    }
+
+    const debtor = await Debtor.findById(id);
+    if (!debtor) {
+      return res.status(404).json({ message: 'Debtor not found' });
+    }
+    if (debtor.merchantEmail.toLowerCase() !== email.toLowerCase()) {
+      return res.status(403).json({ message: 'Not authorized to update this debtor' });
+    }
+
+    // An empty value clears the number so the merchant can re-enter it.
+    if (phoneNumber === undefined || phoneNumber === null || String(phoneNumber).trim() === '') {
+      debtor.phoneNumber = undefined;
+      await debtor.save();
+      return res.status(200).json({ message: 'WhatsApp number removed', phoneNumber: null, debtor });
+    }
+
+    const normalized = normalizeWhatsAppNumber(phoneNumber);
+    if (!normalized) {
+      return res.status(400).json({
+        message: 'Enter a valid WhatsApp number, e.g. 0803 123 4567 or +234 803 123 4567',
+      });
+    }
+
+    debtor.phoneNumber = normalized;
+    await debtor.save();
+
+    res.status(200).json({
+      message: 'WhatsApp number saved',
+      phoneNumber: debtor.phoneNumber,
+      debtor,
+    });
+  } catch (error) {
+    console.error('Error updating debtor phone:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 // Log a repayment for a debtor (delegates to resolveCredit for consistency)
 const logRepayment = async (req, res) => {
   return resolveCredit(req, res);
@@ -304,6 +353,7 @@ const logReminder = async (req, res) => {
 module.exports = {
   getDebtors,
   getDebtorById,
+  updateDebtorPhone,
   addCreditTransaction,
   logRepayment,
   resolveCredit,
