@@ -1553,7 +1553,7 @@ Status: COMPLETED / VERIFIED`;
                     color: "#b91c1c",
                   }}
                 >
-                  Entry erased from your ledger. Balances and scores have been recalculated.
+                  Entry erased from your ledger. Balances have been recalculated.
                 </div>
               )}
 

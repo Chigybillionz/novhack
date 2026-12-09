@@ -15,7 +15,6 @@ import PrimaryWalletCard from "./PrimaryWalletCard";
 import PaymentModal from "./PaymentModal";
 import ReceiveModal from "./ReceiveModal";
 import HomeServiceDrawer from "./HomeServiceDrawer";
-import SustainabilityCreditCard from "../SustainabilityCreditCard";
 
 export default function Homepage({
   onNavigate,
@@ -171,14 +170,6 @@ export default function Homepage({
             onOpenReceive={() => setShowReceiveModal(true)}
           />
 
-          <SustainabilityCreditCard
-            balance={balance}
-            moneyIn={moneyIn}
-            moneyOut={moneyOut}
-            transactionsList={transactionsList}
-            onNavigate={onNavigate}
-          />
-
           <div className="mp-home-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
               <DailyProfitLossCard
@@ -227,14 +218,6 @@ export default function Homepage({
               onNavigate={onNavigate}
               onOpenPayment={() => setShowPaymentModal(true)}
               onOpenReceive={() => setShowReceiveModal(true)}
-            />
-
-            <SustainabilityCreditCard
-              balance={balance}
-              moneyIn={moneyIn}
-              moneyOut={moneyOut}
-              transactionsList={transactionsList}
-              onNavigate={onNavigate}
             />
 
             {/* OPay-Style Quick Actions Icon Matrix */}

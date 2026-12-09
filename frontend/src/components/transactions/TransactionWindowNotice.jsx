@@ -112,7 +112,7 @@ export default function TransactionWindowNotice({
           {isSaved ? (
             <>
               Mistake? You have <strong>24 hours</strong> to erase this entry from your ledger. After
-              24 hours it is locked, so your records and credit score stay audit-safe.
+              24 hours it is locked, so your ledger stays audit-safe.
             </>
           ) : alreadyLocked ? (
             <>
@@ -121,7 +121,7 @@ export default function TransactionWindowNotice({
           ) : (
             <>
               <strong>{item?.title || "This entry"}</strong> will be removed from your ledger and your
-              balances, credit sale records and scores will be recalculated. This cannot be undone.
+              balances and credit sale records will be updated. This cannot be undone.
             </>
           )}
         </p>

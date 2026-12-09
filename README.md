@@ -1,6 +1,6 @@
 # Stockpile
 
-A modern, high-fidelity financial intelligence, voice-first bookkeeping, and sustainable credit scoring platform tailored for informal merchants, market traders, and micro-enterprises.
+A modern, high-fidelity financial intelligence, voice-first bookkeeping, and credit-ledger platform tailored for informal merchants, market traders, and micro-enterprises.
 
 Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**: AI-powered solutions to solve real local problems.
 
@@ -8,7 +8,7 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 ## 📱 Overview
 
-**Stockpile** bridges informal African market commerce into the formal financial ecosystem. Traditional accounting apps fail in open-air markets because traders cannot type while measuring goods or haggling. Stockpile solves this with hands-free **AI voice trade logging** (via Google Gemini), an **audited financial netting engine**, and a **transparent credit readiness score** computed only from the merchant's own recorded sales, expenses and cash.
+**Stockpile** bridges informal African market commerce into the formal financial ecosystem. Traditional accounting apps fail in open-air markets because traders cannot type while measuring goods or haggling. Stockpile solves this with hands-free **AI voice trade logging** (via Google Gemini), an **audited financial netting engine**, and a **credit ledger** that records money in, money out and credit sales, so the merchant always has clean books to show a lender.
 
 ---
 
@@ -17,9 +17,7 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 - **🎙️ Voice-First Trade Recording** - Speak trades in plain English, Nigerian Pidgin, Efik, Yoruba, Igbo, or Hausa; Gemini AI extracts amounts, categories, and credit terms within seconds.
 - **🤖 Voice AI Business Coach ("Ask Your Ledger")** - Tap the mic and ask *"Who owe me money pass?"* or *"How much I gain this week?"* to query live MongoDB sales, debtors, and inventory in English, Pidgin, or Efik.
 - **⚖️ Audited Financial Netting Engine** - Prevents false revenue inflation by netting debt repayments against cash outflow rather than treating recovery as new sales profit.
-- **🎯 Transparent Credit Readiness** - A 0–100 score built from ledger activity, income-to-expense coverage, recording consistency and cash buffer. Every point is explainable to the merchant and to a lender — no black-box model.
 - **📒 Debt & Credit Ledger** - Automated payment reminders, debtor profiling, and credit recovery netting.
-- **📊 Real-Time Financial Health Card** - Dashboard widget (`SustainabilityCreditCard`) showing credit tier, record consistency, income vs expenses and concrete next steps to raise the score.
 - **🔐 Enterprise-Grade Security** - Trade PIN authorization, JWT session tokens, and strict GDPR/NDPR data portability and deletion controls.
 
 ---
@@ -40,7 +38,7 @@ novhack/
 │
 ├── frontend/                          # React 19 + Vite + TailwindCSS application
 │   ├── src/
-│   │   ├── components/                # Dashboard, SustainabilityCreditCard, Pulse, Ledger
+│   │   ├── components/                # Dashboard, Credit Ledger, Pulse, Transactions
 │   │   ├── services/                  # API client services (Transactions, Debtors, Auth)
 │   │   ├── i18n/                      # Multilingual translations (English, Pidgin, Efik, Yoruba, Igbo, Hausa)
 │   │   └── App.jsx                    # Core routing and financial state management
@@ -167,19 +165,6 @@ This repository contains a ready-to-use `render.yaml` file:
 4. Input your `MONGO_URI`, `GEMINI_API_KEY` and (optionally) `ELEVENLABS_API_KEY` when prompted and click **Apply**.
 
 ---
-
-## 🎯 Credit Readiness Scoring
-
-The score lives in `frontend/src/services/creditProfile.js` and is derived purely from the merchant's ledger:
-
-| Component | Weight | What it rewards |
-| --- | --- | --- |
-| Recording activity | 30 | More recorded entries, up to 15 |
-| Income vs expenses | 30 | Income covering expenses (coverage ratio) |
-| Record consistency | 25 | Days with at least one entry in the last 30 days |
-| Cash buffer | 15 | Positive available cash relative to spending |
-
-Scores above 80 read as *Prime Creditworthy*, 60–79 *Credit Ready*, 40–59 *Building History*, below 40 *Early History*. The label is explicitly indicative — it never claims a lender has approved credit.
 
 ---
 

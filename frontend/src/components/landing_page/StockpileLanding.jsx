@@ -1009,7 +1009,7 @@ MODE OFFLINE-READY
               </div>
               <div className="feat-row" data-idx="4">
                 <span className="feat-idx">05</span>
-                <span className="feat-label">Bank-ready credit scoring</span>
+                <span className="feat-label">Lender-ready credit ledger</span>
                 <span className="feat-arrow">→</span>
               </div>
             </div>

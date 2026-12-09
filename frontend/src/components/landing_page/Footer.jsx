@@ -113,7 +113,7 @@ export default function Footer({ onNavigate }) {
                 onClick={() => scrollToSection('debtors-section', 'credit')}
                 className="text-left text-sm font-medium text-gray-600 hover:text-emerald-800 transition-colors cursor-pointer py-0.5"
               >
-                Credit Readiness
+                Credit Ledger
               </button>
             </div>
           </div>

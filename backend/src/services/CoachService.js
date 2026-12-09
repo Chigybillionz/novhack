@@ -204,7 +204,7 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
     intent: "PROFIT",
     suggestedAction: topDebtor
       ? `Follow up with ${topDebtor.name} (${formatNaira(topDebtor.amount)}) to boost cashflow.`
-      : "Keep logging daily sales to raise your Credit Readiness Score.",
+      : "Keep logging daily sales so your ledger builds a steady record you can show a lender.",
   };
 }
 
