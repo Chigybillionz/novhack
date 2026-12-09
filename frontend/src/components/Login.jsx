@@ -103,6 +103,10 @@ export default function Login({
           position: "relative",
         }}
       >
+        <style>{`
+          @keyframes loginBtnSpin { to { transform: rotate(360deg); } }
+          .login-submit:hover:not(:disabled) .login-btn-arrow { transform: translateX(4px); }
+        `}</style>
         <header
           style={{
             position: "sticky",
@@ -362,6 +366,8 @@ export default function Login({
             type="button"
             onClick={handleLogin}
             disabled={isLoading}
+            className="login-submit"
+            aria-busy={isLoading}
             style={{
               marginTop: 24,
               width: "100%",
@@ -379,13 +385,44 @@ export default function Login({
               cursor: isLoading ? "not-allowed" : "pointer",
               letterSpacing: "-0.2px",
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1f2937")}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#111827")}
+            onMouseEnter={(e) => {
+              if (!isLoading) e.currentTarget.style.backgroundColor = "#1f2937";
+            }}
+            onMouseLeave={(e) => {
+              if (!isLoading) e.currentTarget.style.backgroundColor = "#111827";
+            }}
           >
-            {t("login_button")}
-            <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
-              <path d="M1 7h16M11 1l6 6-6 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {isLoading ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 17,
+                    height: 17,
+                    borderRadius: "50%",
+                    border: "2.5px solid rgba(255,255,255,0.3)",
+                    borderTopColor: "white",
+                    display: "inline-block",
+                    animation: "loginBtnSpin 0.7s linear infinite",
+                  }}
+                />
+                {t("login_button")}
+              </>
+            ) : (
+              <>
+                {t("login_button")}
+                <svg
+                  width="18"
+                  height="14"
+                  viewBox="0 0 18 14"
+                  fill="none"
+                  style={{ transition: "transform 0.2s" }}
+                  className="login-btn-arrow"
+                >
+                  <path d="M1 7h16M11 1l6 6-6 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </>
+            )}
           </button>
         </div>
 
