@@ -11,8 +11,3 @@ frontend/.env.local
 dist/
 build/
 *.log
-
-__pycache__/
-*.pyc
-ml-engine/artifacts/*.csv
-ml-engine/artifacts/*.joblib
