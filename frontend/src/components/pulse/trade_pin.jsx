@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { createTransaction, deleteTransaction } from "../../services/transactionService";
-import TransactionWindowNotice from "../transactions/TransactionWindowNotice";
+import { createTransaction } from "../../services/transactionService";
 import { setupPin, verifyPin, checkHasPin } from "../../services/authService";
 import { addCreditTransaction } from "../../services/debtorService";
 import { useLanguage } from "../../i18n/LanguageContext";
+import { createTransactionCommitter } from "./tradePinFlow";
 
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -66,6 +66,7 @@ export default function PulseTradePin({
   setMoneyIn,
   setMoneyOut,
   setTransactionsList,
+  onTransactionSaved,
 }) {
   const { t } = useLanguage();
   const location = useLocation();
@@ -83,11 +84,11 @@ export default function PulseTradePin({
   const [error, setError] = useState("");
   const [shake, setShake] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Pop-up shown after a successful record: erasing is allowed for 24 hours
-  const [savedEntry, setSavedEntry] = useState(null);
-  const [isErasing, setIsErasing] = useState(false);
-  const [eraseError, setEraseError] = useState("");
+  const submissionLockRef = useRef(false);
+  const transactionCommitterRef = useRef(null);
+  if (transactionCommitterRef.current === null) {
+    transactionCommitterRef.current = createTransactionCommitter();
+  }
 
   // Determine mode: "create" | "confirm" | "verify" (null while checking)
   const [mode, setMode] = useState(isChangeMode ? "verify" : null);
@@ -107,8 +108,6 @@ export default function PulseTradePin({
   // silently overwrite their real PIN), so the server is the source of truth.
   useEffect(() => {
     if (isChangeMode) {
-      setMode("verify");
-      setIsCheckingPin(false);
       return;
     }
 
@@ -275,35 +274,16 @@ export default function PulseTradePin({
         }
       }
 
-      if (finishedEntry) {
-        setSavedEntry(finishedEntry);
-      } else {
-        onNavigate("home");
-      }
+      return finishedEntry;
     } catch (error) {
       console.error("Failed to save transaction:", error);
-      onNavigate("home");
-    }
-  };
-
-  const handleEraseSaved = async () => {
-    if (!savedEntry) return;
-    setIsErasing(true);
-    setEraseError("");
-    try {
-      await deleteTransaction(savedEntry.id);
-      window.dispatchEvent(new CustomEvent("transactionUpdated"));
-      setSavedEntry(null);
-      onNavigate("home");
-    } catch (err) {
-      setEraseError(err.message || "Could not erase this entry. Please try again.");
-    } finally {
-      setIsErasing(false);
+      throw error;
     }
   };
 
   const handleConfirm = async () => {
-    if (!canConfirm) return;
+    if (!canConfirm || submissionLockRef.current) return;
+    submissionLockRef.current = true;
     setIsLoading(true);
 
     try {
@@ -324,51 +304,59 @@ export default function PulseTradePin({
           return;
         }
 
-        // PINs match — save to backend
         const userEmail = email || localStorage.getItem('email');
-        await setupPin(userEmail, pin);
-        localStorage.setItem('hasPin', 'true');
 
-        // Change mode: PIN updated, nothing to record → back to profile.
         if (isChangeMode) {
+          await setupPin(userEmail, pin);
+          localStorage.setItem('hasPin', 'true');
           onNavigate("profile");
           return;
         }
 
-        // PIN set successfully, now save the transaction
-        await saveTransaction();
+        await transactionCommitterRef.current({
+          authorize: async () => {
+            await setupPin(userEmail, pin);
+            localStorage.setItem('hasPin', 'true');
+          },
+          save: saveTransaction,
+          onComplete: (entry) => {
+            if (entry && onTransactionSaved) onTransactionSaved(entry);
+            else onNavigate("home");
+          },
+        });
         return;
       }
 
       if (mode === "verify") {
-        // Verify against backend
         const userEmail = email || localStorage.getItem('email');
-        try {
-          await verifyPin(userEmail, pin);
-        } catch (err) {
-          if (err.status === 401) {
-            triggerShake(t("pin_error_invalid"));
-            return;
-          }
-          throw err;
-        }
 
-        // Change mode: current PIN accepted → move on to the new PIN.
         if (isChangeMode) {
+          await verifyPin(userEmail, pin);
           setCreatedPin("");
           setPin("");
           setMode("create");
           return;
         }
 
-        // PIN is valid — save the transaction without re-verifying it.
-        await saveTransaction();
+        await transactionCommitterRef.current({
+          authorize: () => verifyPin(userEmail, pin),
+          save: saveTransaction,
+          onComplete: (entry) => {
+            if (entry && onTransactionSaved) onTransactionSaved(entry);
+            else onNavigate("home");
+          },
+        });
         return;
       }
     } catch (err) {
+      if (mode === "verify" && err.status === 401) {
+        triggerShake(t("pin_error_invalid"));
+        return;
+      }
       console.error("PIN Error:", err);
       triggerShake(err.message || t("pin_error_generic"));
     } finally {
+      submissionLockRef.current = false;
       setIsLoading(false);
     }
   };
@@ -648,20 +636,6 @@ export default function PulseTradePin({
         </div>
 
       </div>
-
-      <TransactionWindowNotice
-        open={Boolean(savedEntry)}
-        mode="saved"
-        item={savedEntry}
-        onClose={() => {
-          if (isErasing) return;
-          setSavedEntry(null);
-          onNavigate("home");
-        }}
-        onErase={handleEraseSaved}
-        isDeleting={isErasing}
-        error={eraseError}
-      />
 
       {/* Shake animation style */}
       <style>{`

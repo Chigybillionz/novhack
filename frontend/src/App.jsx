@@ -11,6 +11,7 @@ import {
   filterTodayTransactions,
 } from "./services/financialEngine";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import TransactionWindowNotice from "./components/transactions/TransactionWindowNotice";
 import LandingPage from "./components/landing_page/LandingPage";
 import FeaturesPage from "./components/landing_page/FeaturesPage";
 import HowItWorksPage from "./components/landing_page/HowItWorksPage";
@@ -83,6 +84,38 @@ const PATHS = {
   logout: "/logout",
 };
 
+// Auth guard wrapper to protect internal application routes.
+// Defined at module scope so its identity is stable across App renders;
+// recreating it inside App remounted the matched route on every state change.
+function RequireAuth({ children, from }) {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    return <Navigate to="/login" state={{ from }} replace />;
+  }
+  return children;
+}
+
+// Redirect authenticated users away from public auth routes (/login, /signup) to /home
+function PublicOnlyRoute({ children }) {
+  const token = localStorage.getItem("token");
+  if (token) {
+    return <Navigate to="/home" replace />;
+  }
+  return children;
+}
+
+// Root route handler: if already logged in, redirect directly to /home unless ?landing=true is explicitly requested
+function RootLandingRoute({ search, onNavigate }) {
+  const token = localStorage.getItem("token");
+  const searchParams = new URLSearchParams(search);
+  const forceLanding = searchParams.get("landing") === "true";
+
+  if (token && !forceLanding) {
+    return <Navigate to="/home" replace />;
+  }
+  return <LandingPage onNavigate={onNavigate} />;
+}
+
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,7 +126,7 @@ function App() {
   const [profilePicture, setProfilePicture] = useState(() => localStorage.getItem('profilePicture') || "");
   const [locationStr, setLocationStr] = useState(() => localStorage.getItem('location') || "");
   const [businessType, setBusinessType] = useState(() => localStorage.getItem('businessType') || "Retail");
-  const [isNewUser, setIsNewUser] = useState(true);
+  const [, setIsNewUser] = useState(true);
 
   // Financial States
   const [balance, setBalance] = useState(0); 
@@ -101,6 +134,9 @@ function App() {
   const [moneyOut, setMoneyOut] = useState(0);
   const [transactionsList, setTransactionsList] = useState([]);
   const [transactionsRefreshKey, setTransactionsRefreshKey] = useState(0);
+  const [savedTransactionEntry, setSavedTransactionEntry] = useState(null);
+  const [isErasingSavedTransaction, setIsErasingSavedTransaction] = useState(false);
+  const [savedTransactionError, setSavedTransactionError] = useState("");
 
   // Audited Financial Engine States
   const [netProfit, setNetProfit] = useState(0);
@@ -250,6 +286,28 @@ function App() {
     return result;
   };
 
+  const handleTransactionSaved = (entry) => {
+    setSavedTransactionEntry(entry);
+    setSavedTransactionError("");
+    navigate(PATHS.home, { replace: true });
+  };
+
+  const handleEraseSavedTransaction = async () => {
+    if (!savedTransactionEntry || isErasingSavedTransaction) return;
+
+    setIsErasingSavedTransaction(true);
+    setSavedTransactionError("");
+    try {
+      await deleteTransaction(savedTransactionEntry.id);
+      setSavedTransactionEntry(null);
+      setTransactionsRefreshKey((key) => key + 1);
+    } catch (error) {
+      setSavedTransactionError(error.message || "Could not erase this entry. Please try again.");
+    } finally {
+      setIsErasingSavedTransaction(false);
+    }
+  };
+
   // Components that erase or add an entry ask the shell to reload balances
   useEffect(() => {
     const reloadLedger = () => setTransactionsRefreshKey((key) => key + 1);
@@ -306,47 +364,18 @@ function App() {
   }, [location.pathname]);
 
   // Navigate by page id (keeps the existing onNavigate("id") API across the app).
-  const handleNavigate = (page, state) => {
+  const handleNavigate = (page, state, navigationOptions = {}) => {
     if (!page) return;
+    const options = { state, ...navigationOptions };
     if (page.startsWith("credit/")) {
-      navigate(`/${page}`, { state });
+      navigate(`/${page}`, options);
     } else if (PATHS[page]) {
-      navigate(PATHS[page], { state });
+      navigate(PATHS[page], options);
     } else if (page.startsWith("/")) {
-      navigate(page, { state });
+      navigate(page, options);
     } else {
-      navigate("/home", { state });
+      navigate("/home", options);
     }
-  };
-
-  // Auth guard wrapper to protect internal application routes
-  const RequireAuth = ({ children }) => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-    }
-    return children;
-  };
-
-  // Redirect authenticated users away from public auth routes (/login, /signup) to /home
-  const PublicOnlyRoute = ({ children }) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      return <Navigate to="/home" replace />;
-    }
-    return children;
-  };
-
-  // Root route handler: if already logged in, redirect directly to /home unless ?landing=true is explicitly requested
-  const RootLandingRoute = () => {
-    const token = localStorage.getItem("token");
-    const searchParams = new URLSearchParams(location.search);
-    const forceLanding = searchParams.get("landing") === "true";
-
-    if (token && !forceLanding) {
-      return <Navigate to="/home" replace />;
-    }
-    return <LandingPage onNavigate={handleNavigate} />;
   };
 
   // "Back" uses context-aware navigation:
@@ -381,7 +410,12 @@ function App() {
     <Routes>
       <Route
         path={PATHS.landing}
-        element={<RootLandingRoute />}
+        element={
+          <RootLandingRoute
+            search={location.search}
+            onNavigate={handleNavigate}
+          />
+        }
       />
       <Route
         path={PATHS.landing_page}
@@ -435,7 +469,7 @@ function App() {
       <Route
         path={PATHS.ledger}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Ledger onNavigate={handleNavigate} email={email} />
           </RequireAuth>
         }
@@ -443,7 +477,7 @@ function App() {
       <Route
         path={PATHS.home}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Homepage
               onNavigate={handleNavigate}
               businessName={businessName}
@@ -469,7 +503,7 @@ function App() {
       <Route
         path={PATHS.listeng}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <AppShell
               active="pulse"
               onNavigate={handleNavigate}
@@ -485,7 +519,7 @@ function App() {
       <Route
         path={PATHS.analysing}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <AppShell
               active="pulse"
               onNavigate={handleNavigate}
@@ -501,7 +535,7 @@ function App() {
       <Route
         path={PATHS.ai_confirmation}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <AIConfirmation onNavigate={handleNavigate} />
           </RequireAuth>
         }
@@ -509,22 +543,35 @@ function App() {
       <Route
         path={PATHS.pulse_trade_pin}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <PulseTradePin
               onNavigate={handleNavigate}
-              onBack={() =>
+              onBack={() => {
+                if (location.state?.transactionData) {
+                  handleNavigate(
+                    "ai_confirmation",
+                    {
+                      ...location.state.confirmationState,
+                      transactionData: location.state.transactionData,
+                    },
+                    { replace: true },
+                  );
+                  return;
+                }
+
                 handleBack(
                   location.state?.pinMode === "change" || location.state?.from === "profile"
                     ? "profile"
                     : "ai_confirmation"
-                )
-              }
+                );
+              }}
               businessName={businessName}
               email={email}
               setBalance={setBalance}
               setMoneyIn={setMoneyIn}
               setMoneyOut={setMoneyOut}
               setTransactionsList={setTransactionsList}
+              onTransactionSaved={handleTransactionSaved}
             />
           </RequireAuth>
         }
@@ -551,7 +598,7 @@ function App() {
       <Route
         path={PATHS.history}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <History
               onNavigate={handleNavigate}
               balance={balance}
@@ -566,7 +613,7 @@ function App() {
       <Route
         path={PATHS.credit}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Credit onNavigate={handleNavigate} businessName={businessName} email={email} />
           </RequireAuth>
         }
@@ -574,7 +621,7 @@ function App() {
       <Route
         path="/credit/:id"
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <DebtorProfile onNavigate={handleNavigate} businessName={businessName} email={email} />
           </RequireAuth>
         }
@@ -582,7 +629,7 @@ function App() {
       <Route
         path={PATHS.savings_plan}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <SavingsPlan
               onNavigate={handleNavigate}
               businessName={businessName}
@@ -594,7 +641,7 @@ function App() {
       <Route
         path={PATHS.weekly_pulse}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <WeeklyPulse
               onNavigate={handleNavigate}
               businessName={businessName}
@@ -606,7 +653,7 @@ function App() {
       <Route
         path={PATHS.coach}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <VoiceCoach
               onNavigate={handleNavigate}
               businessName={businessName}
@@ -618,7 +665,7 @@ function App() {
       <Route
         path={PATHS.profile}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Profile
               onNavigate={handleNavigate}
               businessName={businessName}
@@ -633,7 +680,7 @@ function App() {
       <Route
         path={PATHS.storeProfile}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <StoreProfile
               onNavigate={handleNavigate}
               onBack={() => handleBack("profile")}
@@ -653,7 +700,7 @@ function App() {
       <Route
         path={PATHS.email}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Email
               onNavigate={handleNavigate}
               onBack={() => handleBack("profile")}
@@ -666,7 +713,7 @@ function App() {
       <Route
         path={PATHS.market_category}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <MarketCategory
               onNavigate={handleNavigate}
               onBack={() => handleBack("profile")}
@@ -678,7 +725,7 @@ function App() {
       <Route
         path={PATHS.language_setting}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <LanguageSetting
               onNavigate={handleNavigate}
               onBack={() => handleBack("profile")}
@@ -728,7 +775,7 @@ function App() {
       <Route
         path={PATHS.delete_data}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <DeleteData
               onNavigate={handleNavigate}
               onBack={() => handleBack("privacy_policy")}
@@ -740,7 +787,7 @@ function App() {
       <Route
         path={PATHS.data_portability}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <DataPortability
               onNavigate={handleNavigate}
               onBack={() => handleBack("privacy_policy")}
@@ -753,7 +800,7 @@ function App() {
       <Route
         path={PATHS.logout}
         element={
-          <RequireAuth>
+          <RequireAuth from={location.pathname}>
             <Logout
               onNavigate={handleNavigate}
               onBack={() => handleBack(location.state?.from || "profile")}
@@ -774,6 +821,17 @@ function App() {
       <Route path="/profile/security" element={<Navigate to={PATHS.pulse_trade_pin} replace state={{ pinMode: "change", from: "profile" }} />} />
       <Route path="*" element={<Navigate to={PATHS.login} replace />} />
     </Routes>
+    <TransactionWindowNotice
+      open={Boolean(savedTransactionEntry)}
+      mode="saved"
+      item={savedTransactionEntry}
+      onClose={() => {
+        if (!isErasingSavedTransaction) setSavedTransactionEntry(null);
+      }}
+      onErase={handleEraseSavedTransaction}
+      isDeleting={isErasingSavedTransaction}
+      error={savedTransactionError}
+    />
     </LanguageProvider>
   );
 }

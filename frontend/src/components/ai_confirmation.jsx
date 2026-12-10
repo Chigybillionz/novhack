@@ -318,7 +318,14 @@ export default function AIConfirmation({ onNavigate }) {
             )}
 
             <button
-              onClick={() => onNavigate('pulse_trade_pin', { transactionData })}
+              onClick={() => onNavigate(
+                'pulse_trade_pin',
+                {
+                  transactionData,
+                  confirmationState: { audioBase64, mimeType: rawMimeType },
+                },
+                { replace: true },
+              )}
               className="w-full bg-[#052e16] hover:bg-[#022c22] text-white font-bold py-4 px-6 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-green-900/20 active:scale-[0.98] z-20 relative"
             >
               <span className="text-base tracking-wide">{t('confirm_button')}</span>
