@@ -30,7 +30,8 @@ const signup = async (businessName, email, password) => {
 };
 
 const login = async (email, password) => {
-  const user = await WelcomeUser.findOne({ email });
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const user = await WelcomeUser.findOne({ email: normalizedEmail });
   if (!user) {
     throw new Error('Invalid email or password');
   }
