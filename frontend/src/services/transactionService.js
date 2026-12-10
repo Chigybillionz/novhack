@@ -30,6 +30,15 @@ export const deleteTransaction = async (transactionId) => {
 };
 
 /**
+ * Erases all cash sale records created within the 24-hour correction window.
+ */
+export const deleteRecentCashSales = async () => {
+  return apiClient('/transactions/recent-cash-sales', {
+    method: 'DELETE',
+  });
+};
+
+/**
  * Look up other Stockpile merchants by store tag, name, or email
  */
 export const lookupMerchant = async (query) => {

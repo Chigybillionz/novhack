@@ -1,7 +1,15 @@
 import { useState, useEffect } from "react";
-import { getTransactions, deleteTransaction } from "./services/transactionService";
+import {
+  getTransactions,
+  deleteTransaction,
+  deleteRecentCashSales,
+} from "./services/transactionService";
 import { getUserProfile } from "./services/authService";
-import { calculateFinancials, filterTodayTransactions } from "./services/financialEngine";
+import {
+  calculateFinancials,
+  classifyTransaction,
+  filterTodayTransactions,
+} from "./services/financialEngine";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import LandingPage from "./components/landing_page/LandingPage";
 import FeaturesPage from "./components/landing_page/FeaturesPage";
@@ -203,7 +211,9 @@ function App() {
             iconBg: iconBg,
             iconColor: iconColor,
             rawDate: new Date(tx.date),
-            createdAt: tx.createdAt || tx.date,
+            createdAt: tx.createdAt,
+            financialClass: classifyTransaction(tx),
+            relatedCreditId: tx.relatedCreditId,
           };
         });
 
@@ -232,6 +242,12 @@ function App() {
   const handleDeleteTransaction = async (transactionId) => {
     await deleteTransaction(transactionId);
     setTransactionsRefreshKey((key) => key + 1);
+  };
+
+  const handleDeleteRecentCashSales = async () => {
+    const result = await deleteRecentCashSales();
+    setTransactionsRefreshKey((key) => key + 1);
+    return result;
   };
 
   // Components that erase or add an entry ask the shell to reload balances
@@ -542,6 +558,7 @@ function App() {
               transactionsList={transactionsList}
               businessName={businessName}
               onDeleteTransaction={handleDeleteTransaction}
+              onDeleteRecentCashSales={handleDeleteRecentCashSales}
             />
           </RequireAuth>
         }

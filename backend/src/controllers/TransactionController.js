@@ -224,6 +224,64 @@ const deleteTransaction = async (req, res) => {
   }
 };
 
+// @desc    Erase all cash sales recorded within the 24-hour correction window
+// @route   DELETE /api/transactions/recent-cash-sales
+// @access  Private
+const deleteRecentCashSales = async (req, res) => {
+  try {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - DELETE_WINDOW_MS);
+    const recentTransactions = await Transaction.find({
+      user: req.user.id,
+      createdAt: { $gt: cutoff, $lte: now },
+    }).lean();
+
+    const transactionIds = recentTransactions
+      .filter((transaction) => {
+        const recordedAt = transaction.createdAt
+          ? new Date(transaction.createdAt).getTime()
+          : 0;
+
+        return (
+          recordedAt > cutoff.getTime() &&
+          recordedAt <= now.getTime() &&
+          transaction.type === 'Income' &&
+          !transaction.isCreditRecovery &&
+          !transaction.relatedCreditId &&
+          classifyTransaction(transaction) === 'SALES_REVENUE'
+        );
+      })
+      .map((transaction) => transaction._id);
+
+    if (transactionIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        deletedCount: 0,
+        message: 'No eligible cash sales to erase.',
+      });
+    }
+
+    const result = await Transaction.deleteMany({
+      _id: { $in: transactionIds },
+      user: req.user.id,
+      createdAt: { $gt: cutoff, $lte: now },
+      type: 'Income',
+      isCreditRecovery: { $ne: true },
+      relatedCreditId: { $in: [null] },
+      financialClass: { $in: ['SALES_REVENUE', null] },
+    });
+
+    return res.status(200).json({
+      success: true,
+      deletedCount: result.deletedCount,
+      message: `${result.deletedCount} cash sale record(s) erased.`,
+    });
+  } catch (error) {
+    console.error('Error deleting recent cash sales:', error);
+    return res.status(500).json({ message: 'Server Error deleting recent cash sales' });
+  }
+};
+
 // @desc    Lookup another Stockpile merchant by email, business name, or tag
 // @route   GET /api/transactions/lookup-merchant
 // @access  Private / protectOrEmail
@@ -459,6 +517,7 @@ module.exports = {
   getFinancialSummary,
   createTransaction,
   deleteTransaction,
+  deleteRecentCashSales,
   lookupMerchant,
   transferToMerchant,
 };

@@ -106,12 +106,30 @@ export default function History({
   transactionsList,
   businessName,
   onDeleteTransaction,
+  onDeleteRecentCashSales,
 }) {
   const { t } = useLanguage();
   const [activePeriod, setActivePeriod] = useState("today");
   const [pendingErase, setPendingErase] = useState(null);
   const [isErasing, setIsErasing] = useState(false);
   const [eraseError, setEraseError] = useState("");
+  const [showBulkSalesConfirm, setShowBulkSalesConfirm] = useState(false);
+  const [isBulkErasing, setIsBulkErasing] = useState(false);
+  const [bulkSalesError, setBulkSalesError] = useState("");
+  const [bulkSalesMessage, setBulkSalesMessage] = useState("");
+
+  const recentCashSales = useMemo(
+    () =>
+      (transactionsList || []).filter(
+        (item) =>
+          item.type === "credit" &&
+          item.financialClass === "SALES_REVENUE" &&
+          !item.relatedCreditId &&
+          !item.isCreditRecovery &&
+          canEraseTransaction(item)
+      ),
+    [transactionsList]
+  );
 
   const handleErase = async () => {
     if (!pendingErase || !onDeleteTransaction) return;
@@ -124,6 +142,32 @@ export default function History({
       setEraseError(err.message || "Could not erase this transaction. Please try again.");
     } finally {
       setIsErasing(false);
+    }
+  };
+
+  const handleEraseRecentCashSales = async () => {
+    if (!onDeleteRecentCashSales || recentCashSales.length === 0 || isBulkErasing) return;
+    setIsBulkErasing(true);
+    setBulkSalesError("");
+
+    try {
+      const result = await onDeleteRecentCashSales();
+      const deletedCount = result?.deletedCount;
+      if (!Number.isInteger(deletedCount) || deletedCount < 0) {
+        throw new Error(t("hist_bulk_cash_sales_error"));
+      }
+      setShowBulkSalesConfirm(false);
+      setBulkSalesMessage(
+        deletedCount > 0
+          ? t("hist_bulk_cash_sales_success", { count: deletedCount })
+          : t("hist_bulk_cash_sales_empty")
+      );
+    } catch (err) {
+      setBulkSalesError(
+        err.message || t("hist_bulk_cash_sales_error")
+      );
+    } finally {
+      setIsBulkErasing(false);
     }
   };
 
@@ -216,6 +260,62 @@ export default function History({
             <span>{balanceLabel}</span>
             <strong>₦{periodBalance.toLocaleString()}.00</strong>
           </section>
+
+          {onDeleteRecentCashSales && recentCashSales.length > 0 && (
+            <section
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                margin: "14px 0",
+                padding: "14px 16px",
+                border: "1px solid #fecaca",
+                borderRadius: 16,
+                background: "#fff7f7",
+              }}
+            >
+              <div>
+                <strong style={{ display: "block", fontSize: 13, color: "#1f2937" }}>
+                  {t("hist_bulk_cash_sales_title")}
+                </strong>
+                <small style={{ color: "#64748b" }}>
+                  {t("hist_bulk_cash_sales_count", { count: recentCashSales.length })}
+                </small>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkSalesError("");
+                  setBulkSalesMessage("");
+                  setShowBulkSalesConfirm(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  flexShrink: 0,
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "9px 12px",
+                  border: "1px solid #fecaca",
+                  borderRadius: 10,
+                  color: "#b91c1c",
+                  background: "#fff",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                <Trash2 size={14} />
+                {t("hist_bulk_cash_sales_button")}
+              </button>
+            </section>
+          )}
+
+          {bulkSalesMessage && (
+            <p role="status" style={{ margin: "8px 0", color: "#166534", fontSize: 13 }}>
+              {bulkSalesMessage}
+            </p>
+          )}
           
           {visibleTransactions.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 20px", color: "#888" }}>
@@ -275,6 +375,94 @@ export default function History({
         isDeleting={isErasing}
         error={eraseError}
       />
+
+      {showBulkSalesConfirm && (
+        <div
+          role="presentation"
+          onClick={isBulkErasing ? undefined : () => setShowBulkSalesConfirm(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100001,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+            background: "rgba(10, 20, 15, 0.78)",
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-cash-sales-title"
+            aria-describedby="bulk-cash-sales-description"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              padding: 24,
+              borderRadius: 20,
+              background: "#fff",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.45)",
+            }}
+          >
+            <h2 id="bulk-cash-sales-title" style={{ margin: "0 0 10px", fontSize: 18 }}>
+              {t("hist_bulk_cash_sales_confirm_title", { count: recentCashSales.length })}
+            </h2>
+            <p id="bulk-cash-sales-description" style={{ color: "#475569", fontSize: 13, lineHeight: 1.55 }}>
+              {t("hist_bulk_cash_sales_confirm_desc")}
+            </p>
+            <p style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>
+              {t("hist_bulk_cash_sales_warning")}
+            </p>
+
+            {bulkSalesError && (
+              <p role="alert" style={{ color: "#b91c1c", fontSize: 13 }}>
+                {bulkSalesError}
+              </p>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
+              <button
+                type="button"
+                disabled={isBulkErasing}
+                onClick={() => setShowBulkSalesConfirm(false)}
+                style={{
+                  padding: "10px 14px",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 10,
+                  background: "#fff",
+                  cursor: isBulkErasing ? "not-allowed" : "pointer",
+                }}
+              >
+                {t("hist_bulk_cash_sales_cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={isBulkErasing || recentCashSales.length === 0}
+                onClick={handleEraseRecentCashSales}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "10px 14px",
+                  border: "none",
+                  borderRadius: 10,
+                  color: "#fff",
+                  background: isBulkErasing ? "#94a3b8" : "#b91c1c",
+                  fontWeight: 800,
+                  cursor: isBulkErasing ? "not-allowed" : "pointer",
+                }}
+              >
+                <Trash2 size={14} />
+                {isBulkErasing
+                  ? t("hist_bulk_cash_sales_erasing")
+                  : t("hist_bulk_cash_sales_confirm_button")}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </AppShell>
   );
 }
