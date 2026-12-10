@@ -55,13 +55,6 @@ export default function Homepage({
     return () => window.removeEventListener("openPaymentModal", handleOpenPaymentEvent);
   }, []);
 
-  // Listen for global request to open receive modal
-  useEffect(() => {
-    const handleOpenReceiveEvent = () => setShowReceiveModal(true);
-    window.addEventListener("openReceiveModal", handleOpenReceiveEvent);
-    return () => window.removeEventListener("openReceiveModal", handleOpenReceiveEvent);
-  }, []);
-
   // Real-time optimistic update when payment is confirmed
   const handlePaymentSuccess = (paymentData) => {
     const amt = Number(paymentData.amount) || 0;
@@ -182,7 +175,6 @@ export default function Homepage({
                 netCashFlow={netCashFlow}
                 transactionsList={transactionsList}
                 onNavigate={onNavigate}
-                onOpenInvoice={() => setShowInvoiceModal(true)}
               />
               <MarketPulse onNavigate={onNavigate} />
             </div>
@@ -190,7 +182,6 @@ export default function Homepage({
             <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
               <TransactionList
                 transactionsList={transactionsList}
-                onNavigate={onNavigate}
                 onDeleteTransaction={onDeleteTransaction}
               />
             </div>
@@ -210,20 +201,14 @@ export default function Homepage({
               moneyIn={moneyIn}
               moneyOut={moneyOut}
               netProfit={netProfit}
-              salesRevenue={salesRevenue}
               netCashFlow={netCashFlow}
               transactionsList={transactionsList}
-              businessName={businessName}
-              email={email}
-              onNavigate={onNavigate}
               onOpenPayment={() => setShowPaymentModal(true)}
               onOpenReceive={() => setShowReceiveModal(true)}
             />
 
             {/* OPay-Style Quick Actions Icon Matrix */}
             <QuickActionsGrid
-              onRecordSale={() => onNavigate("listeng")}
-              onRecordExpense={() => setShowPaymentModal(true)}
               onOpenAudioPulse={() => setShowPulseDrawer(true)}
               onOpenDayClose={() => setShowInvoiceModal(true)}
               onNavigate={onNavigate}
@@ -232,15 +217,12 @@ export default function Homepage({
             {/* Real-Time Recent Transactions Stream */}
             <TransactionList
               transactionsList={transactionsList}
-              onNavigate={onNavigate}
               onDeleteTransaction={onDeleteTransaction}
             />
 
             {/* Spacer for floating mic clearance */}
             <div style={{ height: 110 }} />
           </div>
-
-          <FloatingMic onNavigate={onNavigate} />
 
           <div className="mobile-only-nav" style={{ width: "100%", flexShrink: 0 }}>
             <NavigationBar onNavigate={onNavigate} currentPage="home" />

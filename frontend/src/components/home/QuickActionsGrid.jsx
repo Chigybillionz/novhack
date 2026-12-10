@@ -1,8 +1,4 @@
-import React from 'react';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Users,
   Volume2,
   FileText,
   PiggyBank,
@@ -11,40 +7,11 @@ import {
 } from 'lucide-react';
 
 export default function QuickActionsGrid({
-  onRecordSale,
-  onRecordExpense,
   onOpenAudioPulse,
   onOpenDayClose,
   onNavigate,
 }) {
   const actions = [
-    {
-      id: 'sale',
-      label: 'Money In',
-      icon: <ArrowDownLeft size={22} strokeWidth={2.2} />,
-      bg: '#e6f4ea',
-      color: '#137333',
-      badge: 'Sale',
-      onClick: onRecordSale,
-    },
-    {
-      id: 'expense',
-      label: 'Money Out',
-      icon: <ArrowUpRight size={22} strokeWidth={2.2} />,
-      bg: '#fee2e2',
-      color: '#b91c1c',
-      badge: 'Expense',
-      onClick: onRecordExpense,
-    },
-    {
-      id: 'debtors',
-      label: 'Debtors',
-      icon: <Users size={22} strokeWidth={2.2} />,
-      bg: '#fef3c7',
-      color: '#b45309',
-      badge: null,
-      onClick: () => onNavigate && onNavigate('credit'),
-    },
     {
       id: 'pulse',
       label: 'Audio Pulse',
@@ -110,7 +77,7 @@ export default function QuickActionsGrid({
         </span>
       </div>
 
-      {/* ── OPay-Style 3-Column Grid (6 Essential Services) ── */}
+      {/* ── OPay-Style 3-Column Grid (3 Essential Services) ── */}
       <div
         style={{
           display: 'grid',
@@ -175,7 +142,7 @@ export default function QuickActionsGrid({
                     fontSize: 8.5,
                     fontWeight: 800,
                     color: '#ffffff',
-                    backgroundColor: act.id === 'expense' ? '#ef4444' : '#10b981',
+                    backgroundColor: '#10b981',
                     padding: '1px 5px',
                     borderRadius: 8,
                     lineHeight: 1.2,

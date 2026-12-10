@@ -10,11 +10,8 @@ import {
   ArrowDownRight,
   CheckCircle2,
   Send,
-  PlusCircle,
   QrCode,
-  Copy,
 } from 'lucide-react';
-import { useLanguage } from '../../i18n/LanguageContext';
 import { calculateFinancials, filterTodayTransactions } from '../../services/financialEngine';
 
 export default function PrimaryWalletCard({
@@ -22,27 +19,11 @@ export default function PrimaryWalletCard({
   moneyIn = 0,
   moneyOut = 0,
   netProfit = null,
-  salesRevenue = null,
   netCashFlow = null,
   transactionsList = [],
-  businessName = '',
-  email = '',
-  onNavigate,
-  onVoiceRecord,
   onOpenPayment,
   onOpenReceive,
 }) {
-  const { t } = useLanguage();
-
-  const rawName = businessName || email?.split('@')[0] || 'merchant';
-  const storeTag =
-    '@' +
-    rawName
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/^_|_$/g, '');
-
   // Privacy lock: mask amount with ₦••••••
   const [isHidden, setIsHidden] = useState(() => {
     return localStorage.getItem('stockpile_wallet_hidden') === 'true';
@@ -141,34 +122,6 @@ export default function PrimaryWalletCard({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {/* Clickable Trader Tag Chip */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onOpenReceive) onOpenReceive();
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                background: 'rgba(255, 255, 255, 0.15)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                borderRadius: 20,
-                padding: '2px 8px',
-                fontSize: 10.5,
-                fontWeight: 700,
-                color: '#a7f3d0',
-                cursor: 'pointer',
-                outline: 'none',
-              }}
-              title="Share your Stockpile Trader Tag"
-            >
-              <QrCode size={11} color="#34d399" />
-              <span>{storeTag}</span>
-              <Copy size={9} color="#a7f3d0" />
-            </button>
-
             <div
               style={{
                 display: 'flex',
@@ -281,11 +234,11 @@ export default function PrimaryWalletCard({
           </div>
         </div>
 
-        {/* ── Action Buttons: Pay, Receive & Record Sale ── */}
+        {/* ── Primary actions ── */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr',
+            gridTemplateColumns: '1fr 1fr',
             gap: 8,
             marginTop: 14,
           }}
@@ -344,34 +297,6 @@ export default function PrimaryWalletCard({
           >
             <QrCode size={14} color="#a7f3d0" />
             <span>Receive</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate && onNavigate('listeng')}
-            style={{
-              background: 'rgba(255, 255, 255, 0.14)',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.24)',
-              borderRadius: 14,
-              padding: '11px 8px',
-              fontSize: 12.5,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              cursor: 'pointer',
-              backdropFilter: 'blur(8px)',
-              transition: 'transform 0.12s ease',
-            }}
-            onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
-            onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-            onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
-            onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-          >
-            <PlusCircle size={14} color="#4ade80" />
-            <span>+ Sale</span>
           </button>
         </div>
       </div>

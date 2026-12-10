@@ -4,9 +4,8 @@ import { useState } from 'react';
 import TransactionWindowNotice from '../transactions/TransactionWindowNotice';
 import { canEraseTransaction } from '../transactions/transactionWindow';
 
-export default function TransactionList({ transactionsList, onNavigate, onDeleteTransaction }) {
+export default function TransactionList({ transactionsList, onDeleteTransaction }) {
   const { t } = useLanguage();
-  const [showAll, setShowAll] = useState(false);
   const [pendingErase, setPendingErase] = useState(null);
   const [isErasing, setIsErasing] = useState(false);
   const [eraseError, setEraseError] = useState('');
@@ -41,11 +40,7 @@ export default function TransactionList({ transactionsList, onNavigate, onDelete
     bolt:    { background: '#ffebee', color: '#c62828' },
   };
 
-  const MAX_INITIAL_ITEMS = 5;
-  const hasMoreThanMax = transactionsList.length > MAX_INITIAL_ITEMS;
-  const displayedTransactions = showAll 
-    ? transactionsList 
-    : transactionsList.slice(0, MAX_INITIAL_ITEMS);
+  const displayedTransactions = transactionsList.slice(0, 5);
 
   return (
     <section style={{ padding: '8px 20px 16px 20px' }}>
@@ -62,22 +57,6 @@ export default function TransactionList({ transactionsList, onNavigate, onDelete
         <h3 style={{ fontSize: 18, fontWeight: 800, color: '#1a1a1a', margin: 0, letterSpacing: '-0.3px' }}>
           {t('home_recent_transactions')}
         </h3>
-        {hasMoreThanMax && (
-          <button
-            onClick={() => setShowAll(!showAll)}
-            style={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: '#1a7a3f',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            {showAll ? t('home_view_less') || 'View Less' : t('home_view_all')}
-          </button>
-        )}
       </div>
 
       {/* Transaction items */}

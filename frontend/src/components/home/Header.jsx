@@ -70,23 +70,13 @@ export default function Header({ businessName, onNavigate, profilePicture }) {
           >
             {businessName || t('common_my_store') || 'My Store'}
           </h1>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('openReceiveModal'))}
+          <span
             style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
               fontSize: 11,
               fontWeight: 700,
               color: '#059669',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 3,
               marginTop: 1,
             }}
-            title="Tap to share your Stockpile Trader Tag"
           >
             <span>
               {'@' +
@@ -96,7 +86,7 @@ export default function Header({ businessName, onNavigate, profilePicture }) {
                   .replace(/_+/g, '_')
                   .replace(/^_|_$/g, '')}
             </span>
-          </button>
+          </span>
         </div>
 
         {/* Notification Bell */}

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ArrowRight,
   Eye,
   EyeOff,
   Lock,
@@ -20,7 +19,6 @@ export default function DailyProfitLossCard({
   netCashFlow = null,
   transactionsList = [],
   onNavigate,
-  onOpenInvoice,
 }) {
   const { t } = useLanguage();
 
@@ -167,26 +165,6 @@ export default function DailyProfitLossCard({
               </button>
             )}
 
-            {onOpenInvoice && (
-              <button
-                onClick={onOpenInvoice}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.15)',
-                  border: 'none',
-                  color: '#fff',
-                  borderRadius: 20,
-                  padding: '4px 10px',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                View Invoice <ArrowRight size={12} />
-              </button>
-            )}
           </div>
         </div>
 
