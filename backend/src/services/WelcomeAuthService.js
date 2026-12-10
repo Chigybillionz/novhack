@@ -13,6 +13,8 @@ const generateToken = (id) => {
   });
 };
 
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
 const signup = async (businessName, email, password) => {
   const existingUser = await WelcomeUser.findOne({ email });
   if (existingUser) {
@@ -30,8 +32,7 @@ const signup = async (businessName, email, password) => {
 };
 
 const login = async (email, password) => {
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-  const user = await WelcomeUser.findOne({ email: normalizedEmail });
+  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
   if (!user) {
     throw new Error('Invalid email or password');
   }
@@ -71,7 +72,7 @@ const login = async (email, password) => {
  * Sets the trade PIN for a verified user
  */
 const setTradePin = async (email, pin) => {
-  const user = await WelcomeUser.findOne({ email });
+  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
   if (!user) return null;
 
   // Allow overwriting an existing PIN since verification happens client-side for change PIN.
@@ -196,7 +197,7 @@ const updateEmail = async (email, newEmail) => {
  * Verifies a trade PIN against the stored hash
  */
 const verifyTradePin = async (email, pin) => {
-  const user = await WelcomeUser.findOne({ email });
+  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
   if (!user || !user.tradePin) return false;
 
   const isMatch = await bcrypt.compare(pin, user.tradePin);
@@ -207,7 +208,7 @@ const verifyTradePin = async (email, pin) => {
  * Checks if a user has a trade PIN set
  */
 const hasTradePin = async (email) => {
-  const user = await WelcomeUser.findOne({ email });
+  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
   if (!user) return false;
   return !!user.tradePin;
 };

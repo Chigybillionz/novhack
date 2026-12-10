@@ -345,20 +345,24 @@ export default function PulseTradePin({
         const userEmail = email || localStorage.getItem('email');
         try {
           await verifyPin(userEmail, pin);
-
-          // Change mode: current PIN accepted → move on to the new PIN.
-          if (isChangeMode) {
-            setCreatedPin("");
-            setPin("");
-            setMode("create");
+        } catch (err) {
+          if (err.status === 401) {
+            triggerShake(t("pin_error_invalid"));
             return;
           }
-
-          // PIN is valid — save the transaction
-          await saveTransaction();
-        } catch (err) {
-          triggerShake(t("pin_error_invalid"));
+          throw err;
         }
+
+        // Change mode: current PIN accepted → move on to the new PIN.
+        if (isChangeMode) {
+          setCreatedPin("");
+          setPin("");
+          setMode("create");
+          return;
+        }
+
+        // PIN is valid — save the transaction without re-verifying it.
+        await saveTransaction();
         return;
       }
     } catch (err) {
