@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   X,
   Send,
-  Building2,
   Phone,
   ArrowRight,
   ShieldCheck,
@@ -10,40 +9,20 @@ import {
   Copy,
   Check,
   AlertCircle,
-  Lock,
   Receipt,
-  Sparkles,
   KeyRound,
   ArrowLeft,
-  Wallet,
   Clock3,
   Trash2,
 } from "lucide-react";
 import useIsDesktop from "../../hooks/useIsDesktop";
 import {
-  createTransaction,
   deleteTransaction,
   lookupMerchant,
   transferToMerchant,
 } from "../../services/transactionService";
 import TransactionWindowNotice from "../transactions/TransactionWindowNotice";
 import { setupPin, verifyPin, checkHasPin } from "../../services/authService";
-
-const POPULAR_BANKS = [
-  "Access Bank",
-  "GTBank",
-  "Zenith Bank",
-  "OPay",
-  "PalmPay",
-  "Moniepoint",
-  "Kuda Bank",
-  "UBA",
-  "First Bank",
-  "Fidelity Bank",
-  "Stanbic IBTC",
-  "Sterling Bank",
-  "Wema Bank / ALAT",
-];
 
 const CATEGORIES = [
   { id: "INVENTORY_RESTOCK", label: "Supplier Purchase / Goods", type: "Expense" },
@@ -68,11 +47,8 @@ export default function PaymentModal({
 
   // Step 1: Details, Step 2: PIN Authorization / Setup, Step 3: Receipt
   const [step, setStep] = useState(1);
-  const [recipientType, setRecipientType] = useState("bank"); // 'bank' or 'phone'
 
   // Form Fields
-  const [bankName, setBankName] = useState(POPULAR_BANKS[0]);
-  const [accountNumber, setAccountNumber] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [phoneOrTag, setPhoneOrTag] = useState("");
   const [amount, setAmount] = useState("");
@@ -104,11 +80,19 @@ export default function PaymentModal({
   const [eraseError, setEraseError] = useState("");
   const [entryErased, setEntryErased] = useState(false);
 
+  const effectiveRecipient =
+    resolvedMerchant?.businessName ||
+    recipientName ||
+    phoneOrTag;
+
+  const financialClass =
+    category === "INVENTORY_RESTOCK" ? "INVENTORY_RESTOCK" : "OPERATING_EXPENSE";
+  const txDescription = `${effectiveRecipient} - ${CATEGORIES.find((c) => c.id === category)?.label || "Payment"}${narration ? ` (${narration})` : ""}`;
+
   // Check backend ground truth for hasPin when modal opens
   useEffect(() => {
     if (isOpen) {
       setStep(1);
-      setAccountNumber("");
       setRecipientName("");
       setPhoneOrTag("");
       setAmount("");
@@ -146,71 +130,49 @@ export default function PaymentModal({
     }
   }, [isOpen, userEmail]);
 
-  // Recipient resolution: Bank account or Real Stockpile Merchant lookup
+  // Recipient resolution: Real Stockpile Merchant lookup
   useEffect(() => {
-    if (recipientType === "bank") {
-      setResolvedMerchant(null);
-      setMerchantSearchResults([]);
-      if (accountNumber.length === 10) {
-        const sampleNames = [
-          "Alhaji Musa Agro Supplies",
-          "Chidinma Provisions Ltd",
-          "Emeka Electricals & Hardware",
-          "Bisi Fabrics & Textiles",
-          "Mallam Garba Wholesale",
-          "Mama Tunde General Goods",
-          "Ibrahim Grain Merchants",
-          "Grace & Sons Ventures",
-        ];
-        const lastDigit = parseInt(accountNumber.slice(-1), 10) || 0;
-        setRecipientName(sampleNames[lastDigit % sampleNames.length]);
-      } else {
-        setRecipientName("");
-      }
-    } else {
-      // Stockpile Merchant Lookup
-      const query = phoneOrTag.trim().replace(/^@/, "");
-      if (query.length >= 2) {
-        setIsSearchingMerchant(true);
-        const timer = setTimeout(async () => {
-          try {
-            const results = await lookupMerchant(query);
-            if (Array.isArray(results) && results.length > 0) {
-              setMerchantSearchResults(results);
-              const exact =
-                results.find(
-                  (m) =>
-                    m.email?.toLowerCase() === query.toLowerCase() ||
-                    m.businessName?.toLowerCase() === query.toLowerCase() ||
-                    m.traderTag?.toLowerCase() === query.toLowerCase()
-                ) || results[0];
-              setResolvedMerchant(exact);
-              setRecipientName(
-                `${exact.businessName || exact.email}${exact.location ? ` (${exact.location})` : ""}`
-              );
+    const query = phoneOrTag.trim().replace(/^@/, "");
+    if (query.length >= 2) {
+      setIsSearchingMerchant(true);
+      const timer = setTimeout(async () => {
+        try {
+          const results = await lookupMerchant(query);
+          if (Array.isArray(results) && results.length > 0) {
+            setMerchantSearchResults(results);
+            const exact =
+              results.find(
+                (m) =>
+                  m.email?.toLowerCase() === query.toLowerCase() ||
+                  m.businessName?.toLowerCase() === query.toLowerCase() ||
+                  m.traderTag?.toLowerCase() === query.toLowerCase()
+              ) || results[0];
+            setResolvedMerchant(exact);
+            setRecipientName(
+              `${exact.businessName || exact.email}${exact.location ? ` (${exact.location})` : ""}`
+            );
+          } else {
+            setMerchantSearchResults([]);
+            setResolvedMerchant(null);
+            if (query.length >= 6) {
+              setRecipientName(`Stockpile Trader (${query})`);
             } else {
-              setMerchantSearchResults([]);
-              setResolvedMerchant(null);
-              if (query.length >= 6) {
-                setRecipientName(`Stockpile Trader (${query})`);
-              } else {
-                setRecipientName("");
-              }
+              setRecipientName("");
             }
-          } catch (err) {
-            console.warn("Merchant lookup error:", err);
-          } finally {
-            setIsSearchingMerchant(false);
           }
-        }, 250);
-        return () => clearTimeout(timer);
-      } else {
-        setMerchantSearchResults([]);
-        setResolvedMerchant(null);
-        setRecipientName("");
-      }
+        } catch (err) {
+          console.warn("Merchant lookup error:", err);
+        } finally {
+          setIsSearchingMerchant(false);
+        }
+      }, 250);
+      return () => clearTimeout(timer);
+    } else {
+      setMerchantSearchResults([]);
+      setResolvedMerchant(null);
+      setRecipientName("");
     }
-  }, [accountNumber, phoneOrTag, recipientType]);
+  }, [phoneOrTag]);
 
   const numAmount = Number(amount) || 0;
   const isBalanceExceeded = numAmount > currentBalance && currentBalance > 0;
@@ -264,8 +226,7 @@ export default function PaymentModal({
   const handleProceedToPin = (e) => {
     e.preventDefault();
     if (!numAmount || numAmount <= 0) return;
-    if (recipientType === "bank" && accountNumber.length < 10) return;
-    if (recipientType === "phone" && phoneOrTag.length < 6) return;
+    if (phoneOrTag.length < 6) return;
 
     setPin("");
     setPinError("");
@@ -337,7 +298,7 @@ export default function PaymentModal({
       const effectiveRecipient =
         resolvedMerchant?.businessName ||
         recipientName ||
-        (recipientType === "bank" ? `${bankName} (${accountNumber})` : phoneOrTag);
+        phoneOrTag;
       const financialClass =
         category === "INVENTORY_RESTOCK" ? "INVENTORY_RESTOCK" : "OPERATING_EXPENSE";
       const txDescription = `${effectiveRecipient} - ${selectedCat?.label || "Payment"}${
@@ -347,34 +308,17 @@ export default function PaymentModal({
       let savedTx = null;
 
       // Direct Stockpile Merchant P2P Transfer (Syncs both accounts in MongoDB)
-      if (recipientType === "phone") {
-        const transferRes = await transferToMerchant({
-          recipientIdentifier: resolvedMerchant?.email || resolvedMerchant?._id || phoneOrTag,
-          amount: numAmount,
-          category: selectedCat?.label || "Credit Repayment",
-          description: narration,
-          pin: pin,
-        });
-        if (!transferRes?.success || !transferRes.transaction) {
-          throw new Error("The merchant transfer could not be completed. Please try again.");
-        }
-        savedTx = transferRes.transaction;
+      const transferRes = await transferToMerchant({
+        recipientIdentifier: resolvedMerchant?.email || resolvedMerchant?._id || phoneOrTag,
+        amount: numAmount,
+        category: selectedCat?.label || "Credit Repayment",
+        description: narration,
+        pin: pin,
+      });
+      if (!transferRes?.success || !transferRes.transaction) {
+        throw new Error("The merchant transfer could not be completed. Please try again.");
       }
-
-      // External Bank Account Payout
-      if (recipientType === "bank" && !savedTx) {
-        try {
-          savedTx = await createTransaction({
-            type: "Expense",
-            amount: numAmount,
-            category: selectedCat?.label || "Supplier Payment",
-            description: txDescription,
-            financialClass: financialClass,
-          });
-        } catch (apiErr) {
-          console.warn("Backend API not reachable, saving locally:", apiErr);
-        }
-      }
+      savedTx = transferRes.transaction;
 
       const txRef = `SP-${Date.now().toString().slice(-6)}-${Math.floor(
         1000 + Math.random() * 9000
@@ -384,12 +328,11 @@ export default function PaymentModal({
         reference: txRef,
         amount: numAmount,
         recipient: effectiveRecipient,
-        bank: recipientType === "bank" ? bankName : "Stockpile Direct Wallet",
-        accountNumber: recipientType === "bank" ? accountNumber : (resolvedMerchant?.email || phoneOrTag),
+        accountNumber: resolvedMerchant?.email || phoneOrTag,
         category: selectedCat?.label || "Supplier Payment",
         financialClass: financialClass,
-        // Only a single-sided ledger entry can be erased; a merchant transfer hits two accounts
-        canErase: recipientType === "bank" && Boolean(savedTx?._id),
+        // Merchant transfer hits two accounts, but we allow single-sided erase on sender side
+        canErase: Boolean(savedTx?._id),
         createdAt: savedTx?.createdAt || new Date().toISOString(),
         sender: businessName || "Stockpile Shop",
         timestamp: new Date().toLocaleString("en-US", {
@@ -443,7 +386,7 @@ export default function PaymentModal({
 Ref: ${receiptData.reference}
 Amount: ₦${receiptData.amount.toLocaleString()}
 Beneficiary: ${receiptData.recipient}
-Bank: ${receiptData.bank} (${receiptData.accountNumber})
+Trader Tag: ${receiptData.accountNumber}
 Purpose: ${receiptData.category}
 Date: ${receiptData.timestamp}
 Status: COMPLETED / VERIFIED`;
@@ -525,7 +468,7 @@ Status: COMPLETED / VERIFIED`;
                 {step === 3 && "Payment Receipt"}
               </h3>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#a7f3d0", fontWeight: 500 }}>
-                {step === 1 && "Direct payout to bank account or Stockpile trader"}
+                {step === 1 && "Transfer to another Stockpile trader"}
                 {step === 2 &&
                   (pinMode === "create"
                     ? "Create your 4-digit security PIN for shop transactions"
@@ -573,9 +516,9 @@ Status: COMPLETED / VERIFIED`;
                   gap: isDesktop ? 24 : 16,
                 }}
               >
-                {/* ── Left Column: Beneficiary & Bank Details ── */}
+                {/* ── Left Column: Beneficiary Details ── */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  {/* Recipient Type Tabs */}
+                  {/* Recipient Type */}
                   <div>
                     <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
                       Payout Destination
@@ -587,146 +530,33 @@ Status: COMPLETED / VERIFIED`;
                         borderRadius: 12,
                         padding: 3,
                         marginTop: 6,
-                        gap: 4,
                       }}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setRecipientType("bank")}
+                      <div
                         style={{
                           flex: 1,
                           padding: "9px 12px",
                           borderRadius: 10,
-                          border: "none",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
+                          background: "#ffffff",
+                          color: "#064e3b",
+                          boxShadow: "0 2px 4px rgba(0,0,0,0.06)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                           gap: 6,
-                          background: recipientType === "bank" ? "#ffffff" : "transparent",
-                          color: recipientType === "bank" ? "#064e3b" : "#64748b",
-                          boxShadow: recipientType === "bank" ? "0 2px 4px rgba(0,0,0,0.06)" : "none",
-                        }}
-                      >
-                        <Building2 size={15} />
-                        <span>Commercial Bank</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRecipientType("phone")}
-                        style={{
-                          flex: 1,
-                          padding: "9px 12px",
-                          borderRadius: 10,
-                          border: "none",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 6,
-                          background: recipientType === "phone" ? "#ffffff" : "transparent",
-                          color: recipientType === "phone" ? "#064e3b" : "#64748b",
-                          boxShadow: recipientType === "phone" ? "0 2px 4px rgba(0,0,0,0.06)" : "none",
                         }}
                       >
                         <Phone size={15} />
-                        <span>Stockpile Trader Tag</span>
-                      </button>
+                        <span style={{ fontWeight: 700, fontSize: 12.5 }}>Stockpile Trader Tag</span>
+                      </div>
                     </div>
+                    <p style={{ fontSize: 11, color: "#64748b", marginTop: 6 }}>
+                      Transfer directly to another Stockpile user's account
+                    </p>
                   </div>
 
-                  {recipientType === "bank" ? (
-                    <>
-                      {/* Bank Select */}
-                      <div>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                          Beneficiary Bank
-                        </label>
-                        <select
-                          value={bankName}
-                          onChange={(e) => setBankName(e.target.value)}
-                          style={{
-                            width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 12,
-                            border: "1px solid #cbd5e1",
-                            fontSize: 13.5,
-                            fontWeight: 600,
-                            color: "#0f172a",
-                            marginTop: 5,
-                            outline: "none",
-                            backgroundColor: "#f8fafc",
-                          }}
-                        >
-                          {POPULAR_BANKS.map((b) => (
-                            <option key={b} value={b}>
-                              {b}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Account Number */}
-                      <div>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                          10-Digit Account Number
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={10}
-                          placeholder="e.g. 0123456789"
-                          value={accountNumber}
-                          onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
-                          style={{
-                            width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 12,
-                            border: "1px solid #cbd5e1",
-                            fontSize: 14,
-                            fontWeight: 700,
-                            color: "#0f172a",
-                            marginTop: 5,
-                            outline: "none",
-                            letterSpacing: "0.08em",
-                          }}
-                        />
-
-                        {/* Resolved Name Preview Card */}
-                        {recipientName ? (
-                          <div
-                            style={{
-                              marginTop: 8,
-                              fontSize: 12.5,
-                              fontWeight: 700,
-                              color: "#065f46",
-                              background: "#ecfdf5",
-                              border: "1px solid #a7f3d0",
-                              padding: "9px 12px",
-                              borderRadius: 10,
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 8,
-                            }}
-                          >
-                            <CheckCircle2 size={16} color="#10b981" />
-                            <span>{recipientName}</span>
-                          </div>
-                        ) : (
-                          accountNumber.length > 0 &&
-                          accountNumber.length < 10 && (
-                            <div style={{ marginTop: 6, fontSize: 11, color: "#94a3b8" }}>
-                              Enter 10 digits to auto-verify account name
-                            </div>
-                          )
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <div>
+                  {/* Merchant Tag Input */}
+                  <div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
                           Stockpile Merchant / Trader Tag
@@ -842,7 +672,6 @@ Status: COMPLETED / VERIFIED`;
                         </div>
                       )}
                     </div>
-                  )}
 
                   {/* Narration */}
                   <div>
@@ -1014,7 +843,7 @@ Status: COMPLETED / VERIFIED`;
                   {/* Action Button */}
                   <button
                     type="submit"
-                    disabled={numAmount <= 0 || (recipientType === "bank" && accountNumber.length < 10)}
+                    disabled={numAmount <= 0}
                     style={{
                       background:
                         numAmount > 0 ? "linear-gradient(135deg, #052e1d 0%, #064e3b 100%)" : "#cbd5e1",
@@ -1088,16 +917,9 @@ Status: COMPLETED / VERIFIED`;
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: "#64748b" }}>To Beneficiary:</span>
                     <strong style={{ color: "#0f172a", textAlign: "right" }}>
-                      {recipientName || (recipientType === "bank" ? `${bankName} (${accountNumber})` : phoneOrTag)}
+                      {recipientName || phoneOrTag}
                     </strong>
                   </div>
-
-                  {recipientType === "bank" && (
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "#64748b" }}>Bank:</span>
-                      <span style={{ color: "#0f172a", fontWeight: 600 }}>{bankName}</span>
-                    </div>
-                  )}
 
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: "#64748b" }}>Category:</span>
@@ -1461,10 +1283,10 @@ Status: COMPLETED / VERIFIED`;
                   <span style={{ fontWeight: 700, color: "#0f172a" }}>{receiptData.recipient}</span>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Destination:</span>
+                                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "#64748b" }}>Trader Tag:</span>
                   <span style={{ fontWeight: 600, color: "#0f172a" }}>
-                    {receiptData.bank} ({receiptData.accountNumber})
+                    {receiptData.accountNumber}
                   </span>
                 </div>
 
