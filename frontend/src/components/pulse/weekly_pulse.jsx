@@ -24,24 +24,23 @@ const PERIOD_META = {
   monthly: { label: "Monthly", suffix: "this month" },
 };
 
-// Friendly date-range shown under the tabs so the user always knows exactly
-// what the current summary covers (e.g. "Today • Wednesday, 9 September").
-const getPeriodRangeLabel = (period) => {
+const getPeriodRangeLabel = (period, t) => {
   const now = new Date();
+  const d = (opts) => now.toLocaleDateString("en-NG", opts);
   if (period === "daily") {
-    return `Today • ${now.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" })}`;
+    return `${t('today_short')} • ${d({ weekday: "long", day: "numeric", month: "long" })}`;
   }
   if (period === "monthly") {
-    return now.toLocaleDateString("en-NG", { month: "long", year: "numeric" });
+    return d({ month: "long", year: "numeric" });
   }
   // Weekly: Monday – Sunday of the current week.
   const monday = new Date(now);
   monday.setDate(now.getDate() - ((now.getDay() || 7) - 1));
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  const fmt = (d) =>
-    d.toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
-  return `This Week • ${fmt(monday)} – ${fmt(sunday)}`;
+  const fmt = (date) =>
+    date.toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
+  return `${t('this_week_short')} • ${fmt(monday)} – ${fmt(sunday)}`;
 };
 
 export default function WeeklyPulse({ onNavigate, businessName, initialPeriod = "weekly" }) {
@@ -387,7 +386,7 @@ export default function WeeklyPulse({ onNavigate, businessName, initialPeriod = 
                   letterSpacing: "0.01em",
                 }}
               >
-                {getPeriodRangeLabel(period)}
+                {getPeriodRangeLabel(period, t)}
               </span>
             </div>
           </section>

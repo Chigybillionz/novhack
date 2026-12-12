@@ -1,29 +1,54 @@
 import {
   Volume2,
   FileText,
-  PiggyBank,
-  Sparkles,
   ChevronRight,
 } from 'lucide-react';
+import adviceIcon from '../../assets/advice.png';
+import { useLanguage } from '../../i18n/LanguageContext';
+
+// Dotted speech-bubble "Ask Question" mark, redrawn as inline SVG from
+// Icons8's Ask Question icon (icon/42216) so it inherits currentColor.
+function AskQuestionIcon({ size = 20, color = 'currentColor' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="11" r="8.3" strokeDasharray="0.01 2.7" />
+      <path d="M6.85 17.05 5.1 21.1l4.5-1.35" />
+      <path d="M9.5 8.5a2.55 2.55 0 1 1 3.3 2.45c-.6.22-.95.68-.95 1.3v.4" strokeWidth={1.9} />
+      <circle cx="11.85" cy="15.35" r="0.95" fill={color} stroke="none" />
+    </svg>
+  );
+}
 
 export default function QuickActionsGrid({
   onOpenAudioPulse,
   onOpenDayClose,
   onNavigate,
 }) {
+  const { t } = useLanguage();
   const actions = [
     {
       id: 'pulse',
-      label: 'Audio Pulse',
+      label: t('qa_audio_pulse'),
       icon: <Volume2 size={22} strokeWidth={2.2} />,
       bg: '#f3e8ff',
       color: '#7e22ce',
-      badge: 'Daily',
+      badge: t('qa_badge_daily'),
       onClick: onOpenAudioPulse,
     },
     {
       id: 'dayclose',
-      label: 'Day Close',
+      label: t('qa_day_close'),
       icon: <FileText size={22} strokeWidth={2.2} />,
       bg: '#e0f2fe',
       color: '#0369a1',
@@ -32,11 +57,19 @@ export default function QuickActionsGrid({
     },
     {
       id: 'savings',
-      label: 'Save Advice',
-      icon: <PiggyBank size={22} strokeWidth={2.2} />,
+      label: t('qa_save_advice'),
+      icon: (
+        <img
+          src={adviceIcon}
+          alt=""
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+        />
+      ),
       bg: '#ecfdf5',
       color: '#047857',
-      badge: 'Daily',
+      badge: t('qa_badge_daily'),
       onClick: () => onNavigate && onNavigate('savings_plan'),
     },
   ];
@@ -61,7 +94,7 @@ export default function QuickActionsGrid({
             color: '#64748b',
           }}
         >
-          Quick Actions
+          {t('qa_section_title')}
         </span>
         <span
           style={{
@@ -73,7 +106,7 @@ export default function QuickActionsGrid({
             borderRadius: 12,
           }}
         >
-          One-Tap Services
+          {t('qa_section_badge')}
         </span>
       </div>
 
@@ -206,14 +239,14 @@ export default function QuickActionsGrid({
               flexShrink: 0,
             }}
           >
-            <Sparkles size={18} color="#34d399" />
+            <AskQuestionIcon size={20} color="#34d399" />
           </div>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#ffffff' }}>
-              Ask AI Business Coach
+              {t('qa_coach_title')}
             </div>
             <div style={{ fontSize: 11, color: '#a7f3d0', fontWeight: 500 }}>
-              &ldquo;Who owe me money pass?&rdquo; • Live MongoDB Ledger
+              &ldquo;Who owe me money pass?&rdquo;
             </div>
           </div>
         </div>

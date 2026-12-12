@@ -92,9 +92,12 @@ export function LanguageProvider({ children }) {
    * Falls back to English, then to the raw key.
    */
   const t = (key, params) => {
+    // A string second argument is treated as an English default, so a missing
+    // key never renders as a raw identifier in the UI.
+    const fallback = typeof params === "string" ? params : null;
     let str =
-      translations[language]?.[key] ?? translations["English"]?.[key] ?? key;
-    if (params) {
+      translations[language]?.[key] ?? translations["English"]?.[key] ?? fallback ?? key;
+    if (params && typeof params === "object") {
       for (const [name, value] of Object.entries(params)) {
         str = str.replaceAll(`{${name}}`, String(value));
       }

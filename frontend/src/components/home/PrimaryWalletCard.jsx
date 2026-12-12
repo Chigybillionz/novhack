@@ -10,9 +10,14 @@ import {
   ArrowDownRight,
   CheckCircle2,
   Send,
-  QrCode,
 } from 'lucide-react';
 import { calculateFinancials, filterTodayTransactions } from '../../services/financialEngine';
+// Icons8 assets (free tier, credit required):
+// Qr Code — https://icons8.com/icon/WYpPi3GnBGeU/qr-code
+// Youtube Live — https://icons8.com/icon/tjuIMOXXe1mT/youtube-live
+import qrCodeIcon from '../../assets/qr_code_icons8.png';
+import liveIcon from '../../assets/live_icons8.png';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function PrimaryWalletCard({
   balance = 0,
@@ -24,6 +29,7 @@ export default function PrimaryWalletCard({
   onOpenPayment,
   onOpenReceive,
 }) {
+  const { t } = useLanguage();
   // Privacy lock: mask amount with ₦••••••
   const [isHidden, setIsHidden] = useState(() => {
     return localStorage.getItem('stockpile_wallet_hidden') === 'true';
@@ -95,12 +101,12 @@ export default function PrimaryWalletCard({
                 letterSpacing: '0.02em',
               }}
             >
-              Today's Trading Cash
+              {t('wallet_cash_title')}
             </span>
             <button
               type="button"
               onClick={toggleHide}
-              aria-label={isHidden ? 'Show Amount' : 'Hide Amount'}
+              aria-label={isHidden ? t('wallet_show_amount') : t('wallet_hide_amount')}
               style={{
                 background: 'rgba(255, 255, 255, 0.12)',
                 border: 'none',
@@ -117,7 +123,7 @@ export default function PrimaryWalletCard({
               }}
             >
               {isHidden ? <Eye size={12} /> : <EyeOff size={12} />}
-              <span>{isHidden ? 'Show' : 'Hide'}</span>
+              <span>{isHidden ? t('wallet_show') : t('wallet_hide')}</span>
             </button>
           </div>
 
@@ -136,16 +142,20 @@ export default function PrimaryWalletCard({
                 color: '#34d399',
               }}
             >
-              <span
+              {/* Icons8 "Youtube Live" mark, tinted to the badge colour */}
+              <img
+                src={liveIcon}
+                alt=""
+                width={11}
+                height={11}
                 style={{
-                  width: 5,
-                  height: 5,
-                  borderRadius: '50%',
-                  backgroundColor: '#34d399',
-                  boxShadow: '0 0 6px #34d399',
+                  display: 'block',
+                  flexShrink: 0,
+                  filter:
+                    'brightness(0) invert(88%) sepia(24%) saturate(900%) hue-rotate(95deg)',
                 }}
               />
-              <span>Live</span>
+              <span>{t('wallet_live')}</span>
             </div>
           </div>
         </div>
@@ -182,7 +192,7 @@ export default function PrimaryWalletCard({
           {/* Money In / Inflow */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 9.5, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-              Inflow
+              {t('wallet_inflow')}
             </span>
             <span
               style={{
@@ -200,7 +210,7 @@ export default function PrimaryWalletCard({
           {/* Money Out / Outflow */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 9.5, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-              Outflow
+              {t('wallet_outflow')}
             </span>
             <span
               style={{
@@ -218,7 +228,7 @@ export default function PrimaryWalletCard({
           {/* Result / True Net Profit */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 9.5, fontWeight: 700, color: isProfit ? '#86efac' : '#fca5a5', textTransform: 'uppercase' }}>
-              Net Profit
+              {t('wallet_net_profit')}
             </span>
             <span
               style={{
@@ -268,7 +278,7 @@ export default function PrimaryWalletCard({
             onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
             <Send size={14} color="#063e26" />
-            <span>Pay</span>
+            <span>{t('wallet_pay')}</span>
           </button>
 
           <button
@@ -295,8 +305,14 @@ export default function PrimaryWalletCard({
             onTouchStart={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
             onTouchEnd={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
-            <QrCode size={14} color="#a7f3d0" />
-            <span>Receive</span>
+            <img
+              src={qrCodeIcon}
+              alt=""
+              width={22}
+              height={22}
+              style={{ display: 'block' }}
+            />
+            <span>{t('wallet_receive')}</span>
           </button>
         </div>
       </div>

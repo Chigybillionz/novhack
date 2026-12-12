@@ -1,5 +1,8 @@
-import { TrendingUp, TrendingDown, BarChart2, Send, QrCode } from 'lucide-react';
+import { TrendingUp, TrendingDown, BarChart2, Send } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+// Icons8 "Qr Code" icon (free tier, credit required):
+// https://icons8.com/icon/WYpPi3GnBGeU/qr-code
+import qrCodeIcon from '../../assets/qr_code_icons8.png';
 
 export default function BalanceCard({
   balance = 0,
@@ -73,8 +76,14 @@ export default function BalanceCard({
               onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
               onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <QrCode size={15} color="#059669" />
-              <span>Receive Tag ({storeTag})</span>
+              <img
+                src={qrCodeIcon}
+                alt=""
+                width={22}
+                height={22}
+                style={{ display: 'block' }}
+              />
+              <span>{t('home_receive_tag', { tag: storeTag })}</span>
             </button>
           )}
 
@@ -101,7 +110,7 @@ export default function BalanceCard({
               onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
               <Send size={15} />
-              <span>Pay / Transfer</span>
+              <span>{t('home_pay_transfer')}</span>
             </button>
           )}
         </div>
@@ -136,7 +145,7 @@ export default function BalanceCard({
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 'auto' }}>
             <TrendingUp size={13} strokeWidth={2.5} color="#1a7a3f" />
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#1a7a3f' }}>Sales Inflow</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#1a7a3f' }}>{t('home_sales_inflow')}</span>
           </div>
         </div>
 
@@ -165,7 +174,7 @@ export default function BalanceCard({
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 'auto' }}>
             <TrendingDown size={13} strokeWidth={2.5} color="#d32f2f" />
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#d32f2f' }}>Operating Outflow</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#d32f2f' }}>{t('home_operating_outflow')}</span>
           </div>
         </div>
 
@@ -195,7 +204,9 @@ export default function BalanceCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 'auto' }}>
             <BarChart2 size={13} strokeWidth={2.5} color={hasProfitData ? (netProfit >= 0 ? '#1a7a3f' : '#d32f2f') : '#888'} />
             <span style={{ fontSize: 11, fontWeight: 700, color: hasProfitData ? (netProfit >= 0 ? '#1a7a3f' : '#d32f2f') : '#888' }}>
-              {hasProfitData ? `Net: ${netProfit >= 0 ? '+' : ''}${fmt(netProfit)}` : 'In Hand'}
+              {hasProfitData
+                ? t('home_net_value', { amount: `${netProfit >= 0 ? '+' : ''}${fmt(netProfit)}` })
+                : t('home_in_hand')}
             </span>
           </div>
         </div>

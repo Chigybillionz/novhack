@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import useIsDesktop from "../../hooks/useIsDesktop";
+import { useLanguage } from "../../i18n/LanguageContext";
 
 export default function ReceiveModal({
   isOpen,
@@ -19,6 +20,7 @@ export default function ReceiveModal({
   email = "",
 }) {
   const isDesktop = useIsDesktop(768);
+  const { t } = useLanguage();
   const [copiedTag, setCopiedTag] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
 
@@ -40,11 +42,11 @@ export default function ReceiveModal({
   };
 
   const handleCopyAll = () => {
-    const text = `🏪 Store Name: ${businessName || "My Store"}
-🏷️ Stockpile Trader Tag: ${storeTag}
-📧 Email: ${email || "Not set"}
+    const text = `${t("recv_copy_store", { store: businessName || t("common_my_store") })}
+${t("recv_copy_tag_line", { tag: storeTag })}
+${t("recv_copy_email", { email: email || t("recv_copy_not_set") })}
 
-You can pay me or send credit repayments directly on Stockpile! Just enter my tag ${storeTag} or email in the 'Pay / Transfer' modal.`;
+${t("recv_copy_body", { tag: storeTag })}`;
     navigator.clipboard.writeText(text);
     setCopiedAll(true);
     setTimeout(() => setCopiedAll(false), 2200);
@@ -118,10 +120,10 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, letterSpacing: "-0.2px" }}>
-                Receive Payment & Repayment
+                {t("recv_title")}
               </h3>
               <p style={{ margin: "2px 0 0", fontSize: 11.5, color: "#a7f3d0", fontWeight: 500 }}>
-                Your unique Stockpile merchant payment ID
+                {t("recv_subtitle")}
               </p>
             </div>
           </div>
@@ -129,7 +131,7 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common_close")}
             style={{
               background: "rgba(255, 255, 255, 0.12)",
               border: "none",
@@ -178,12 +180,12 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
               }}
             >
               <ShieldCheck size={13} color="#6ee7b7" />
-              <span>Verified Merchant</span>
+              <span>{t("recv_verified")}</span>
             </div>
 
             {/* Store Name */}
             <div style={{ fontSize: 20, fontWeight: 900, color: "#064e3b", letterSpacing: "-0.3px" }}>
-              {businessName || "My Store"}
+              {businessName || t("common_my_store")}
             </div>
 
             {email && (
@@ -240,7 +242,7 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
             </div>
 
             <div style={{ fontSize: 11, color: "#059669", marginTop: 8, fontWeight: 700 }}>
-              {copiedTag ? "✓ Tag Copied to Clipboard!" : "Tap above to copy tag"}
+              {copiedTag ? t("recv_copied_tag") : t("recv_copy_hint")}
             </div>
           </div>
 
@@ -258,9 +260,9 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
           >
             <div style={{ fontWeight: 800, color: "#0f172a", marginBottom: 3, display: "flex", alignItems: "center", gap: 6 }}>
               <Sparkles size={14} color="#059669" />
-              How Other Merchants Pay You:
+              {t("recv_how_title")}
             </div>
-            Other merchants simply go to <strong>Pay / Transfer</strong>, select <strong>Stockpile Trader Tag</strong>, and enter your tag <strong>{storeTag}</strong> or your email. Funds will instantly reflect in your live shop cash!
+            {t("recv_how_body", { tag: storeTag })}
           </div>
 
           {/* Action Buttons */}
@@ -286,7 +288,7 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
               }}
             >
               <Share2 size={16} />
-              <span>Share Tag via WhatsApp</span>
+              <span>{t("recv_share_whatsapp")}</span>
             </button>
 
             <button
@@ -309,7 +311,7 @@ You can pay me or send credit repayments directly on Stockpile! Just enter my ta
               }}
             >
               {copiedAll ? <Check size={16} color="#10b981" /> : <Copy size={16} />}
-              <span>{copiedAll ? "Payment Details Copied!" : "Copy Full Payment Details"}</span>
+              <span>{copiedAll ? t("recv_copied_all") : t("recv_copy_all")}</span>
             </button>
           </div>
         </div>

@@ -18,7 +18,7 @@ export default function TransactionList({ transactionsList, onDeleteTransaction 
       await onDeleteTransaction(pendingErase.id);
       setPendingErase(null);
     } catch (err) {
-      setEraseError(err.message || 'Could not erase this transaction. Please try again.');
+      setEraseError(err.message || t('tx_erase_error'));
     } finally {
       setIsErasing(false);
     }
@@ -73,10 +73,10 @@ export default function TransactionList({ transactionsList, onDeleteTransaction 
             }}
           >
             <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#334155' }}>
-              No transactions recorded yet
+              {t('home_no_tx_title')}
             </p>
             <p style={{ margin: '4px 0 0', fontSize: 11, color: '#94a3b8' }}>
-              Tap the microphone to speak your first trade or sale
+              {t('home_no_tx_desc')}
             </p>
           </div>
         )}
@@ -152,7 +152,7 @@ export default function TransactionList({ transactionsList, onDeleteTransaction 
                 {onDeleteTransaction && canEraseTransaction(item) && (
                   <button
                     type="button"
-                    title="Erase this entry (available for 24 hours)"
+                    title={t('tx_erase_attr')}
                     aria-label={`Erase ${item.title}`}
                     onClick={() => {
                       setEraseError('');

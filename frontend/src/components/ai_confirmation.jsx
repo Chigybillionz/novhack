@@ -78,6 +78,11 @@ export default function AIConfirmation({ onNavigate }) {
 
   const isIncome = transactionData.type?.toLowerCase() === 'income';
   const hasNoAmount = transactionData.type === 'UNKNOWN_AMOUNT' || !transactionData.amount || transactionData.amount === 0;
+  const speechProviderLabel = {
+    elevenlabs: 'ElevenLabs Scribe',
+    gemini: 'Gemini audio fallback',
+    unavailable: 'Unavailable',
+  }[transactionData.sttProvider];
 
   // If no amount was detected from audio
   if (hasNoAmount) {
@@ -102,7 +107,9 @@ export default function AIConfirmation({ onNavigate }) {
               </p>
               <div className="text-xs text-slate-600 space-y-1">
                 <p className="text-amber-900 font-medium">
-                  I couldn't find the transaction amount.
+                  {transactionData.analysisUnavailable
+                    ? 'Speech was captured, but transaction analysis is unavailable. Enter the amount manually or record again.'
+                    : "I couldn't find the transaction amount."}
                 </p>
                 <p>
                   {t('confirm_try_saying') || 'Try saying:'}{' '}
@@ -115,7 +122,15 @@ export default function AIConfirmation({ onNavigate }) {
             </div>
           ) : (
             <p className="text-slate-600 mb-4 leading-relaxed text-sm">
-              {t('confirm_no_amount_copy')}
+              {transactionData.analysisUnavailable
+                ? 'Speech analysis could not complete. Please record again or enter the amount manually.'
+                : t('confirm_no_amount_copy')}
+            </p>
+          )}
+
+          {speechProviderLabel && (
+            <p className="w-full text-left text-xs text-slate-500 mb-3">
+              Speech recognition: <strong>{speechProviderLabel}</strong>
             </p>
           )}
 

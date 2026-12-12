@@ -252,6 +252,17 @@ See `VERCEL_DEPLOYMENT.md` for frontend deployment notes and `GEMINI_SETUP.md` f
 
 ---
 
+## 🎨 Icon Credits
+
+Some UI icons are free-tier graphics from [Icons8](https://icons8.com), which requires a link back:
+
+- <a target="_blank" href="https://icons8.com/icon/WYpPi3GnBGeU/qr-code">QR Code</a> icon by <a target="_blank" href="https://icons8.com">Icons8</a>
+- <a target="_blank" href="https://icons8.com/icon/tjuIMOXXe1mT/youtube-live">Live</a> icon by <a target="_blank" href="https://icons8.com">Icons8</a>
+- <a target="_blank" href="https://icons8.com/icon/42216/ask-question">Ask Question</a> icon by <a target="_blank" href="https://icons8.com">Icons8</a>
+- <a target="_blank" href="https://icons8.com/icon/f3QlyaoUK24m/advice">Advice</a> icon by <a target="_blank" href="https://icons8.com">Icons8</a>
+
+---
+
 ## 📄 License
 
 Released under the MIT License.

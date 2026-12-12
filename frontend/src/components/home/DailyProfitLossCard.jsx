@@ -119,8 +119,8 @@ export default function DailyProfitLossCard({
               <button
                 type="button"
                 onClick={handleOpenCard}
-                aria-label="Open daily profit card"
-                title="Click to open daily profit card"
+                aria-label={t('pl_open_card_aria')}
+                title={t('pl_open_card_title')}
                 style={{
                   background: 'rgba(255, 255, 255, 0.22)',
                   border: '1px solid rgba(255, 255, 255, 0.3)',
@@ -137,14 +137,14 @@ export default function DailyProfitLossCard({
                 }}
               >
                 <Eye size={13} />
-                <span>Open Card</span>
+                <span>{t('pl_open_card')}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleLockCard}
-                aria-label="Hide daily profit card"
-                title="Click to hide and lock daily profit card"
+                aria-label={t('pl_hide_card_aria')}
+                title={t('pl_hide_card_title')}
                 style={{
                   background: 'rgba(255, 255, 255, 0.12)',
                   border: '1px solid rgba(255, 255, 255, 0.25)',
@@ -161,7 +161,7 @@ export default function DailyProfitLossCard({
                 }}
               >
                 <EyeOff size={13} />
-                <span>Hide Card</span>
+                <span>{t('pl_hide_card')}</span>
               </button>
             )}
 
@@ -175,7 +175,7 @@ export default function DailyProfitLossCard({
             onClick={handleOpenCard}
             role="button"
             tabIndex={0}
-            aria-label="Daily profit card is locked. Click to open and reveal details."
+            aria-label={t('pl_locked_aria')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -213,10 +213,10 @@ export default function DailyProfitLossCard({
               </div>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#ffffff', letterSpacing: '-0.2px' }}>
-                  Daily Profit Figures Locked
+                  {t('pl_locked_title')}
                 </div>
                 <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.75)', marginTop: 2 }}>
-                  Entire card is closed for privacy • Tap to open and reveal
+                  {t('pl_locked_desc')}
                 </div>
               </div>
             </div>
@@ -236,7 +236,7 @@ export default function DailyProfitLossCard({
               }}
             >
               <Eye size={13} />
-              <span>Open Card</span>
+              <span>{t('pl_open_card')}</span>
             </div>
           </div>
         ) : (
@@ -270,7 +270,7 @@ export default function DailyProfitLossCard({
                   }}
                 >
                   {(effectiveRevenue === 0 && effectiveCostAndExpenses === 0)
-                    ? 'READY FOR TODAY 🏁'
+                    ? t('pl_ready')
                     : isProfit
                     ? t('home_profit_verdict', 'PROFIT (GAIN) TODAY 🎉')
                     : t('home_loss_verdict', 'OUTFLOW / LOSS TODAY ⚠️')}
@@ -287,10 +287,19 @@ export default function DailyProfitLossCard({
                 }}
               >
                 {(effectiveRevenue === 0 && effectiveCostAndExpenses === 0)
-                  ? 'No money in or money out logged yet today. Tap the mic to record your first sale or expense!'
+                  ? t('pl_empty_desc')
                   : isProfit
-                  ? `Sales revenue was ${fmtCurrency(effectiveRevenue)}. Cost of goods sold was ${fmtCurrency(effectiveCogs)} and shop expenses were ${fmtCurrency(effectiveOpex)}. Real net profit is ${fmtCurrency(effectiveProfit)}.`
-                  : `Cost of goods (${fmtCurrency(effectiveCogs)}) and expenses (${fmtCurrency(effectiveOpex)}) exceeded sales revenue (${fmtCurrency(effectiveRevenue)}) today.`}
+                  ? t('pl_profit_desc', {
+                      revenue: fmtCurrency(effectiveRevenue),
+                      cogs: fmtCurrency(effectiveCogs),
+                      opex: fmtCurrency(effectiveOpex),
+                      profit: fmtCurrency(effectiveProfit),
+                    })
+                  : t('pl_loss_desc', {
+                      cogs: fmtCurrency(effectiveCogs),
+                      opex: fmtCurrency(effectiveOpex),
+                      revenue: fmtCurrency(effectiveRevenue),
+                    })}
               </p>
             </div>
 
@@ -311,12 +320,12 @@ export default function DailyProfitLossCard({
               {/* Step 1: Sales Revenue */}
               <div style={{ textAlign: 'left' }}>
                 <span style={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-                  1. Sales Revenue
+                  {t('pl_sales_revenue')}
                 </span>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#4ade80' }}>
                   +{fmtCurrency(effectiveRevenue)}
                 </div>
-                <span style={{ fontSize: 10, color: '#cbd5e1' }}>Goods Sold</span>
+                <span style={{ fontSize: 10, color: '#cbd5e1' }}>{t('pl_goods_sold')}</span>
               </div>
 
               <span style={{ fontSize: 16, fontWeight: 900, color: '#94a3b8' }}>−</span>
@@ -324,12 +333,12 @@ export default function DailyProfitLossCard({
               {/* Step 2: Cost of Goods & Expenses */}
               <div style={{ textAlign: 'left' }}>
                 <span style={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-                  2. Cost & Expenses
+                  {t('pl_cost_expenses')}
                 </span>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#f87171' }}>
                   -{fmtCurrency(effectiveCostAndExpenses)}
                 </div>
-                <span style={{ fontSize: 10, color: '#cbd5e1' }}>COGS + Bills</span>
+                <span style={{ fontSize: 10, color: '#cbd5e1' }}>{t('pl_cogs_bills')}</span>
               </div>
 
               <span style={{ fontSize: 16, fontWeight: 900, color: '#94a3b8' }}>=</span>
@@ -337,13 +346,13 @@ export default function DailyProfitLossCard({
               {/* Step 3: Real Net Profit */}
               <div style={{ textAlign: 'left' }}>
                 <span style={{ fontSize: 9, fontWeight: 700, color: isProfit ? '#86efac' : '#fca5a5', textTransform: 'uppercase' }}>
-                  3. Net Profit
+                  {t('pl_net_profit')}
                 </span>
                 <div style={{ fontSize: 15, fontWeight: 900, color: isProfit ? '#34d399' : '#f87171' }}>
                   {isProfit ? `+${fmtCurrency(effectiveProfit)}` : `-${fmtCurrency(effectiveProfit)}`}
                 </div>
                 <span style={{ fontSize: 10, fontWeight: 700, color: isProfit ? '#86efac' : '#fca5a5' }}>
-                  {isProfit ? 'Gain' : 'Loss'}
+                  {isProfit ? t('pl_gain') : t('pl_loss')}
                 </span>
               </div>
             </div>
@@ -362,14 +371,14 @@ export default function DailyProfitLossCard({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600 }}>Cash In Drawer / Flow:</span>
+                <span style={{ fontWeight: 600 }}>{t('pl_cash_flow')}</span>
                 <span style={{ fontWeight: 800, color: effectiveNetCashFlow >= 0 ? '#86efac' : '#fca5a5' }}>
                   {effectiveNetCashFlow >= 0 ? '+' : '-'}{fmtCurrency(effectiveNetCashFlow)}
                 </span>
               </div>
               {todayFinancials.inventoryPurchases > 0 && (
                 <div style={{ fontSize: 10.5, color: '#a7f3d0' }}>
-                  📦 {fmtCurrency(todayFinancials.inventoryPurchases)} spent on supplier purchases (goods for resale, not lost!)
+                  {t('pl_supplier_note', { amount: fmtCurrency(todayFinancials.inventoryPurchases) })}
                 </div>
               )}
             </div>
@@ -394,10 +403,19 @@ export default function DailyProfitLossCard({
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
                   <PiggyBank size={14} color="#86efac" />
-                  <span>Savings Advice: Suggested to take home <strong>{fmtCurrency(Math.min(Math.max(500, Math.round((effectiveProfit * 0.2) / 500) * 500), Math.max(1000, Math.round(((todayFinancials.availableCash || 0) * 0.35) / 500) * 500)))}</strong></span>
+                  <span>
+                    {t('pl_savings_advice', {
+                      amount: fmtCurrency(
+                        Math.min(
+                          Math.max(500, Math.round((effectiveProfit * 0.2) / 500) * 500),
+                          Math.max(1000, Math.round(((todayFinancials.availableCash || 0) * 0.35) / 500) * 500)
+                        )
+                      ),
+                    })}
+                  </span>
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, color: '#86efac', fontWeight: 800 }}>
-                  View Advice <ChevronRight size={13} />
+                  {t('pl_view_advice')} <ChevronRight size={13} />
                 </span>
               </div>
             )}

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Volume2, Play, Sparkles } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function MarketPulse({ onNavigate }) {
+  const { t } = useLanguage();
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
 
@@ -16,7 +18,7 @@ export default function MarketPulse({ onNavigate }) {
       <div
         role="button"
         tabIndex={0}
-        aria-label="Daily Voice Pulse: Tap to listen to your Stockpile audio advice."
+        aria-label={t('mpulse_aria')}
         onClick={handleClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -102,7 +104,7 @@ export default function MarketPulse({ onNavigate }) {
                 letterSpacing: 1.5,
               }}
             >
-              Stockpile Audio Pulse
+              {t('mpulse_title')}
             </span>
           </div>
 
@@ -117,11 +119,11 @@ export default function MarketPulse({ onNavigate }) {
               margin: '0 0 6px',
             }}
           >
-            Daily Voice Advice & Summary
+            {t('mpulse_subtitle')}
           </h3>
 
           <p style={{ margin: '0 0 12px', fontSize: 12, color: 'rgba(255, 255, 255, 0.8)', fontWeight: 500 }}>
-            Listen to your co-pilot explain today's market performance in plain English or Pidgin.
+            {t('mpulse_desc')}
           </p>
 
           {/* Tap hint row */}
@@ -146,7 +148,7 @@ export default function MarketPulse({ onNavigate }) {
                 letterSpacing: '0.02em',
               }}
             >
-              Tap to play audio briefing
+              {t('mpulse_tap')}
             </span>
           </div>
         </div>

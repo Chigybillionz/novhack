@@ -271,10 +271,6 @@ const transcribeAndAnalyze = async (req, res) => {
       return res.status(400).json({ error: "Missing audioBase64" });
     }
 
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({ error: "Gemini API key not configured on server" });
-    }
-
     const payloadHash = hashPayload(audioBase64, mimeType);
     const now = Date.now();
 
@@ -311,26 +307,56 @@ const transcribeAndAnalyze = async (req, res) => {
         }
       }
 
-      // Valid Scribe result with no spoken words: no need to spend Gemini quota.
+      // If Scribe could not hear the clip, let Gemini inspect the raw audio too.
       if (sttTranscript !== null && !sttTranscript) {
+        console.warn("ElevenLabs returned an empty transcript; falling back to Gemini audio.");
+        sttTranscript = null;
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
         return {
-          transcript: "",
+          transcript: sttTranscript || "",
           type: "UNKNOWN_AMOUNT",
           amount: 0,
-          description: "No speech detected",
+          description: sttTranscript
+            ? "Speech was transcribed, but transaction analysis is unavailable."
+            : "Speech analysis is not configured.",
+          category: "Other",
+          creditDetails: null,
+          detectedAmountRaw: null,
+          sttProvider: sttTranscript !== null ? "elevenlabs" : "unavailable",
+          analysisUnavailable: true,
+        };
+      }
+
+      let response;
+      try {
+        response = await generateWithQuotaHandling(
+          sttTranscript !== null ? [{ text: prompt }] : [
+            { inlineData: { data: audioBase64, mimeType } },
+            { text: prompt },
+          ]
+        );
+      } catch (error) {
+        if (sttTranscript === null) throw error;
+
+        console.warn(
+          "Gemini transaction analysis failed after ElevenLabs transcription:",
+          error.message
+        );
+        return {
+          transcript: sttTranscript,
+          type: "UNKNOWN_AMOUNT",
+          amount: 0,
+          description: "Speech was transcribed, but transaction analysis is unavailable.",
           category: "Other",
           creditDetails: null,
           detectedAmountRaw: null,
           sttProvider: "elevenlabs",
+          analysisUnavailable: true,
         };
       }
 
-      const response = await generateWithQuotaHandling(
-        sttTranscript !== null ? [{ text: prompt }] : [
-          { inlineData: { data: audioBase64, mimeType } },
-          { text: prompt },
-        ]
-      );
       const text = response.response.text();
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error("No JSON found in AI response");
@@ -408,7 +434,9 @@ const transcribeAndAnalyze = async (req, res) => {
         amount: 0,
         description: "Speech analysis temporarily unavailable",
         category: "Other",
-        aiError: error.message || "Network issue"
+        aiError: error.message || "Network issue",
+        sttProvider: "unavailable",
+        analysisUnavailable: true,
       });
     }
 

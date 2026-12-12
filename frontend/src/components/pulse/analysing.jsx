@@ -133,7 +133,9 @@ export default function Analysing({ onNavigate, businessName }) {
                     amount: 0,
                     description: "AI analysis unavailable - please enter manually",
                     category: "Other",
-                    aiError: errorMessage.substring(0, 100)
+                    aiError: errorMessage.substring(0, 100),
+                    sttProvider: "unavailable",
+                    analysisUnavailable: true,
                 },
                 audioBase64,
                 mimeType,

@@ -1,8 +1,25 @@
 import { useState } from 'react';
-import { Menu, UserCircle } from 'lucide-react';
+import { UserCircle } from 'lucide-react';
 import MobileMenu from '../layout/MobileMenu';
 import NotificationBell from './NotificationBell';
 import { useLanguage } from '../../i18n/LanguageContext';
+
+// Solid three-bar menu mark, drawn from the supplied SVG (edge-to-edge bars).
+function HamburgerIcon({ size = 22, color = '#1a1a1a' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={color}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M 2 5 L 2 7 L 22 7 L 22 5 L 2 5 z M 2 11 L 2 13 L 22 13 L 22 11 L 2 11 z M 2 17 L 2 19 L 22 19 L 22 17 L 2 17 z" />
+    </svg>
+  );
+}
 
 export default function Header({ businessName, onNavigate, profilePicture }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,7 +70,7 @@ export default function Header({ businessName, onNavigate, profilePicture }) {
             flexShrink: 0,
           }}
         >
-          <Menu size={24} strokeWidth={2} color="#1a1a1a" />
+          <HamburgerIcon size={22} color="#1a1a1a" />
         </button>
 
         {/* Center — Business Name & Trader Tag */}

@@ -48,12 +48,12 @@ function formatRemindedTime(lastRemindedAt, t) {
   if (elapsedMs < 0) return t("credit_reminded_recent", "Reminded recently");
   const mins = Math.floor(elapsedMs / (1000 * 60));
   if (mins < 1) return t("credit_reminded_just_now", "Reminded just now");
-  if (mins < 60) return t("credit_reminded_mins", `Reminded ${mins}m ago`);
+  if (mins < 60) return t("credit_reminded_mins", { mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return t("credit_reminded_hours", `Reminded ${hours}h ago`);
+  if (hours < 24) return t("credit_reminded_hours", { hours });
   const days = Math.floor(hours / 24);
   if (days === 1) return t("credit_reminded_yesterday", "Reminded yesterday");
-  return t("credit_reminded_days", `Reminded ${days}d ago`);
+  return t("credit_reminded_days", { days });
 }
 
 function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, onResolveClick, onToast, t }) {
@@ -79,7 +79,7 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
       const elapsed = Date.now() - new Date(debtor.lastRemindedAt).getTime();
       if (elapsed < COOLDOWN_MS) {
         const remainingHours = Math.ceil((COOLDOWN_MS - elapsed) / (1000 * 60 * 60));
-        onToast(t("credit_cooldown_toast", `You already reminded ${debtor.customerName} today. You can remind again in ${remainingHours}h.`));
+        onToast(t("credit_cooldown_toast", { name: debtor.customerName, hours: remainingHours }));
         return;
       }
     }
@@ -96,13 +96,13 @@ function DebtorCard({ debtor, businessName, email, onNavigate, onRemindSuccess, 
       const effectiveEmail = email || localStorage.getItem('email') || debtor.merchantEmail;
       const res = await logReminder(debtor._id, effectiveEmail, 'whatsapp', message);
       window.open(waLink, '_blank');
-      onToast(t("credit_reminder_sent", `Reminder logged for ${debtor.customerName}. Opening WhatsApp...`));
+      onToast(t("credit_reminder_sent", { name: debtor.customerName }));
       if (onRemindSuccess) {
         onRemindSuccess(debtor._id, res.lastRemindedAt || new Date().toISOString(), res.reminder);
       }
     } catch (error) {
       if (error.status === 429) {
-        onToast(error.message || t("credit_cooldown_toast", `You already reminded ${debtor.customerName} recently.`));
+        onToast(error.message || t("credit_cooldown_recent", { name: debtor.customerName }));
       } else {
         window.open(waLink, '_blank');
         onToast(t("credit_remind_opened_fallback", "Opening WhatsApp..."));
@@ -395,8 +395,11 @@ export default function Credit({ onNavigate, businessName, email }) {
 
       showToast(
         res.debtor?.status === 'RESOLVED'
-          ? t("credit_resolve_success", `₦${amount.toLocaleString()} recorded as income! Credit for ${resolvingDebtor.customerName} resolved.`)
-          : t("credit_partial_success", `₦${amount.toLocaleString()} recorded as income! Remaining balance updated.`)
+          ? t("credit_resolve_success", {
+              amount: amount.toLocaleString(),
+              name: resolvingDebtor.customerName,
+            })
+          : t("credit_partial_success", { amount: amount.toLocaleString() })
       );
 
       setResolvingDebtor(null);
