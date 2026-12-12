@@ -1,24 +1,182 @@
 # Stockpile
 
-A modern, high-fidelity financial intelligence, voice-first bookkeeping, and credit-ledger platform tailored for informal merchants, market traders, and micro-enterprises.
+A voice-first bookkeeping and credit-ledger platform for informal merchants, market traders, and micro-enterprises.
 
-Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**: AI-powered solutions to solve real local problems.
-
----
-
-## 📱 Overview
-
-**Stockpile** bridges informal African market commerce into the formal financial ecosystem. Traditional accounting apps fail in open-air markets because traders cannot type while measuring goods or haggling. Stockpile solves this with hands-free **AI voice trade logging** (via Google Gemini), an **audited financial netting engine**, and a **credit ledger** that records money in, money out and credit sales, so the merchant always has clean books to show a lender.
+Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**: AI-powered solutions to real local problems.
 
 ---
 
-## ✨ Key Features
+## 👥 Team
 
-- **🎙️ Voice-First Trade Recording** - Speak trades in plain English, Nigerian Pidgin, Efik, Yoruba, Igbo, or Hausa; Gemini AI extracts amounts, categories, and credit terms within seconds.
-- **🤖 Voice AI Business Coach ("Ask Your Ledger")** - Tap the mic and ask *"Who owe me money pass?"* or *"How much I gain this week?"* to query live MongoDB sales, debtors, and inventory in English, Pidgin, or Efik.
-- **⚖️ Audited Financial Netting Engine** - Prevents false revenue inflation by netting debt repayments against cash outflow rather than treating recovery as new sales profit.
-- **📒 Debt & Credit Ledger** - Automated payment reminders, debtor profiling, and credit recovery netting.
-- **🔐 Enterprise-Grade Security** - Trade PIN authorization, JWT session tokens, and strict GDPR/NDPR data portability and deletion controls.
+| Name | Role |
+| --- | --- |
+| **Okorie Chigozie** | Sole developer — design, frontend, backend, AI integration, and deployment |
+
+---
+
+## 📱 What the Project Does
+
+Traders in open-air markets cannot stop to type while measuring goods, haggling, or serving a queue. Traditional accounting apps assume a desk, a keyboard, and clean English — none of which fit a busy stall.
+
+**Stockpile** lets a merchant record a trade by **speaking it**, then turns those spoken trades into clean books:
+
+- Speech is transcribed and parsed into a structured transaction (type, amount, description, category, credit terms).
+- Every sale, expense, repayment, and credit sale is kept in one auditable ledger.
+- The merchant can **ask the ledger questions out loud** ("Who owe me money pass?", "How much I gain this week?") and get answers grounded in their real data.
+- A **netting engine** prevents fake profit: recovering a debt is not new revenue, so repayments are netted against cash outflow instead of inflating sales.
+- The result is a trustworthy record a merchant can show a lender, cooperative, or microfinance partner.
+
+The app is mobile-first, works in six languages (English, Nigerian Pidgin, Efik/Ibibio, Yoruba, Igbo, Hausa), and is protected by a trade PIN plus JWT sessions.
+
+---
+
+## ✨ Features Built During the Sprint
+
+### Voice & AI
+- **🎙️ Voice-first trade recording** — record a trade, get an AI-extracted transaction on a confirmation screen, then confirm or edit before it is saved.
+- **🤖 Voice AI Business Coach ("Ask Your Ledger")** — ask questions by voice or text about sales, profit, cash, inventory, and debtors; answers come from the merchant's own MongoDB records.
+- **📊 Weekly / daily / monthly pulse** — an AI-written summary of business performance, with optional spoken audio playback.
+- **🌍 Multilingual input and UI** — English, Nigerian Pidgin, Efik/Ibibio, Yoruba, Igbo, and Hausa.
+
+### Money & Ledger
+- **⚖️ Audited financial netting engine** — debt recovery is netted against cash outflow, never counted as fresh sales profit.
+- **📒 Debt & credit ledger** — credit sales, debtor profiles, repayment logging, credit resolution, and saved WhatsApp numbers for payment reminders.
+- **🐷 Daily savings co-pilot** — recommends a safe amount to set aside from today's realized profit, with "save recommended", "save custom", and "keep in business" choices plus history.
+- **📈 Daily profit & loss closing** — daily closing invoice, profit/loss card, and transaction window filtering.
+- **🔁 Trader-to-trader transfers** — find a merchant by Trader Tag and send money between Stockpile traders, with automatic debt clearance.
+- **↩️ Corrections** — erase a wrong ledger entry within 24 hours, or bulk-erase recent cash sales.
+- **🔔 Notifications** — in-app notification list, unread badge, and notification settings.
+
+### Accounts, Security & Compliance
+- **🔐 Authentication** — email signup/login, hashed passwords, JWT sessions, and trade PIN authorization for sensitive actions.
+- **🔑 Account recovery** — email OTP flows for forgot PIN and forgot password.
+- **👤 Merchant profile** — business name, market category, profile picture, email, and language preferences.
+- **📤 Data portability** — PIN-gated export of the merchant's data with download history.
+- **🗑️ Account deletion** — request, cancel, and track deletion status (GDPR/NDPR-aligned).
+
+### Platform
+- Responsive React app (mobile shell + desktop layout).
+- Express REST API with health endpoints for uptime monitors.
+- Render deployment blueprint and Vercel deployment notes.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, TailwindCSS, React Router, Lucide icons |
+| Backend | Node.js (>=18), Express 5, MongoDB + Mongoose, JWT, bcrypt |
+| Speech-to-text | ElevenLabs Scribe (`scribe_v2`) |
+| Text-to-speech | ElevenLabs Flash v2.5, with Gemini TTS fallback |
+| Language model | Google Gemini (`gemini-3.6-flash`, fallback `gemini-flash-latest`) |
+| Email | Nodemailer (Gmail app password or custom SMTP) |
+
+---
+
+## 🚀 How to Run the Project
+
+### Prerequisites
+- Node.js 18 or newer
+- A MongoDB database (local or MongoDB Atlas)
+- A Gemini API key
+- Optional: an ElevenLabs API key (without it, voice recordings are sent straight to Gemini)
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/Chigybillionz/novhack.git
+cd novhack
+```
+
+### 2. Start the backend
+```bash
+cd backend
+npm install
+```
+
+Create `backend/.env` (copy `backend/.env.example`):
+```env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/marketpulse
+JWT_SECRET=replace-with-a-long-random-secret
+GEMINI_API_KEY=your_gemini_api_key
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
+
+# Real email delivery for Forgot PIN / Forgot Password
+SMTP_SERVICE=gmail
+SMTP_USER=your-sender@gmail.com
+SMTP_PASS=your-app-password
+SMTP_FROM="Stockpile AI <your-sender@gmail.com>"
+```
+
+Run it:
+```bash
+npm run dev      # nodemon, auto-restarts on change
+# or
+npm start        # plain node
+```
+
+The API starts on `http://localhost:5000`. Check `GET /health` for a health response.
+
+### 3. Start the frontend
+```bash
+cd ../frontend
+npm install
+```
+
+Create `frontend/.env.local`:
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_APP_NAME=Stockpile
+```
+
+Run it:
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### 4. Optional scripts
+```bash
+# Frontend production build / lint
+cd frontend
+npm run build
+npm run lint
+
+# Frontend unit test
+npm test
+
+# Backend tests (plain Node scripts, run individually)
+cd backend
+node tests/test_empty_scribe_fallback.js
+node tests/test_login_email_normalization.js
+node tests/test_portability.js
+```
+
+### 5. Environment variables reference
+
+**Backend** (`backend/.env`)
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | No (default `5000`) | API port |
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `JWT_SECRET` | Yes | Signs session tokens |
+| `GEMINI_API_KEY` | Yes | Transaction extraction, coach answers, summaries |
+| `ELEVENLABS_API_KEY` | Optional | Scribe speech-to-text and voice playback |
+| `SMTP_SERVICE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Optional | PIN/password reset emails |
+| `ELEVENLABS_STT_MODEL` / `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_VOICE_ID` | Optional | Voice model overrides |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_TTS_MODEL` | Optional | Gemini model overrides |
+
+**Frontend** (`frontend/.env.local`)
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_URL` | Backend API base URL (e.g. `http://localhost:5000/api`) |
+| `VITE_APP_NAME` | Displayed app name |
+
+> `VITE_BACKEND_URL` is also accepted as an alias for `VITE_API_URL`.
 
 ---
 
@@ -26,157 +184,83 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 ```text
 novhack/
-├── backend/                           # Node.js + Express REST API
+├── backend/
 │   ├── src/
-│   │   ├── controllers/               # Auth, Transactions, Debtors, AI, Savings
-│   │   ├── middleware/                # JWT authentication and request validation
-│   │   ├── models/                    # Mongoose schemas (User, Transaction, Debtor)
-│   │   ├── routes/                    # API endpoints (/api/transactions, /api/debtors, etc.)
-│   │   └── utils/                     # Audited financial engine calculation utilities
-│   ├── package.json                   # Backend dependencies & Node engine definition
-│   └── .env.example                   # Environment variable template
-│
-├── frontend/                          # React 19 + Vite + TailwindCSS application
+│   │   ├── controllers/       # Auth, transactions, debtors, AI, savings, notifications, portability
+│   │   ├── middleware/        # JWT authentication (protect / protectOrEmail)
+│   │   ├── models/            # Mongoose schemas (user, transaction, debtor, savings, notification)
+│   │   ├── routes/            # /api/welcome-auth, /api/transactions, /api/debtors, /api/ai, ...
+│   │   ├── services/          # Gemini, ElevenLabs, coach snapshot, weekly summary, email
+│   │   ├── utils/             # Financial engine and helper utilities
+│   │   └── index.js           # Express app, health endpoints, DB connection
+│   ├── tests/                 # Node test scripts for auth, portability, AI fallback, engine
+│   └── .env.example
+├── frontend/
 │   ├── src/
-│   │   ├── components/                # Dashboard, Credit Ledger, Pulse, Transactions
-│   │   ├── services/                  # API client services (Transactions, Debtors, Auth)
-│   │   ├── i18n/                      # Multilingual translations (English, Pidgin, Efik, Yoruba, Igbo, Hausa)
-│   │   └── App.jsx                    # Core routing and financial state management
-│   ├── package.json                   # Frontend dependencies
-│   └── vite.config.js                 # Vite build tooling
-│
-├── render.yaml                        # Infrastructure-as-Code Blueprint for Render cloud hosting
-├── README.md                          # Project documentation
-└── .gitignore                         # Git exclusion rules
+│   │   ├── components/        # Auth, home dashboard, pulse (voice), coach, ledger, savings, landing page
+│   │   ├── services/          # API clients (transactions, debtors, auth, savings, voice, Gemini)
+│   │   ├── i18n/              # Language context and translations
+│   │   └── App.jsx            # Routing and shared financial state
+│   └── vite.config.js
+├── render.yaml                # Render deployment blueprint
+└── README.md
 ```
+
+### Main API routes
+
+| Base path | Covers |
+| --- | --- |
+| `/api/welcome-auth` | Signup, login, trade PIN, profile, forgot PIN/password, deletion |
+| `/api/transactions` | List/create/delete transactions, financial summary, merchant lookup, transfers |
+| `/api/debtors` | Debtors, credit sales, repayments, reminders, resolution |
+| `/api/ai` | Voice analysis, business coach, daily/weekly/monthly summaries |
+| `/api/savings` | Today's plan, confirm decision, history, stats |
+| `/api/notifications` | Notifications and notification settings |
+| `/api/portability` | Data export check, request, history, download |
+| `/health` | Uptime and DB readiness |
 
 ---
 
-## 🛠️ Tech Stack
+## 🤖 AI Tools
 
-### Web & API
-- **Frontend:** React `^19.0.0`, Vite, TailwindCSS, Lucide React, React Router DOM
-- **Backend:** Node.js `>=18.0.0`, Express `^5.0.0`, MongoDB, Mongoose, JWT, Bcrypt
-- **Voice AI:** ElevenLabs Scribe (speech-to-text) with Google Gemini audio analysis and fallback
+### AI tools used to build the sprint
+- **Codebuff (Buffy)** — AI coding agent used as a pair programmer for implementation, debugging, refactoring, and documentation.
+- **Google Gemini** — also used during development to test prompts and model responses for transaction extraction and coach answers.
 
----
+### AI services built into the product
+- **Google Gemini** (`gemini-3.6-flash`, fallback `gemini-flash-latest`) — extracts transaction type, amount, description, and category from audio or transcript; answers ledger questions; writes daily/weekly/monthly summaries; provides TTS fallback via `gemini-2.5-flash-preview-tts`.
+- **ElevenLabs Scribe** (`scribe_v2`) — primary speech-to-text for trade recordings and spoken coach questions.
+- **ElevenLabs Flash v2.5** (`eleven_flash_v2_5`) — text-to-speech for spoken summaries and coach replies.
 
-## 🚀 Local Development Setup
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/Chigybillionz/novhack.git
-cd novhack
-```
-
-### 2. Backend Setup
-```bash
-cd backend
-npm install
-```
-Create a `.env` file in `backend/`:
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret_key
-GEMINI_API_KEY=your_gemini_api_key
-# Optional but recommended: without it, voice recordings go to Gemini as raw
-# audio (slower, quota-heavy) instead of being transcribed first.
-ELEVENLABS_API_KEY=your_elevenlabs_api_key
-```
-Start backend:
-```bash
-npm run dev
-```
-
-### 3. Frontend Setup
-```bash
-cd ../frontend
-npm install
-```
-Create a `.env.local` file in `frontend/`:
-```env
-VITE_API_URL=http://localhost:5000/api
-VITE_GEMINI_API_KEY=your_gemini_api_key
-VITE_APP_NAME=Stockpile
-```
-Start frontend:
-```bash
-npm run dev
-```
+**Fallback behavior:** if ElevenLabs is not configured, fails, or returns an empty transcript, the backend sends the raw audio to Gemini so voice logging still works. If Gemini cannot analyze the clip, the API returns the transcript instead of inventing a transaction.
 
 ---
 
-## ☁️ Hosting Backend on Render
+## ☁️ Deployment
 
-You can host the Node.js backend on **[Render](https://render.com)** using either the automated Blueprint or manual web service setup.
+### Backend on Render
 
-### Option A: Manual Web Service Setup (Step-by-Step)
+1. Sign in to [Render](https://dashboard.render.com/) with GitHub.
+2. Either:
+   - **Blueprint:** New + → Blueprint → select this repository (Render reads `render.yaml`), or
+   - **Manual:** New + → Web Service with **Root Directory `backend`**, build `npm install`, start `npm start`.
+3. Set `MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, and optionally `ELEVENLABS_API_KEY` (plus SMTP values for reset emails).
+4. Health check path: `/health`.
+5. Point the frontend at the deployed API with `VITE_API_URL=https://<your-service>.onrender.com/api`.
 
-1. **Sign in to Render**:
-   - Go to [dashboard.render.com](https://dashboard.render.com/) and sign in with your GitHub account.
-
-2. **Create New Web Service**:
-   - Click **New +** ➔ **Web Service**.
-   - Connect your repository: `https://github.com/Chigybillionz/novhack`.
-
-3. **Configure Settings**:
-   - **Name:** `stockpile-backend` (or your preferred name)
-   - **Region:** Frankfurt (EU Central) or Oregon (US West)
-   - **Branch:** `main`
-   - **Root Directory:** `backend` *(⚠️ Important: must be set to `backend`)*
-   - **Runtime:** `Node`
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Instance Type:** `Free`
-
-4. **Add Environment Variables**:
-   Under the **Environment Variables** section, add:
-   | Key | Value | Notes |
-   | --- | --- | --- |
-   | `NODE_ENV` | `production` | Production mode |
-   | `MONGO_URI` | `mongodb+srv://...` | Your MongoDB Atlas connection string |
-   | `JWT_SECRET` | *(Random 32-char string)* | e.g. `c83f98a12e84...` |
-   | `GEMINI_API_KEY` | *(Your Gemini API key)* | For voice transcription & AI insights |
-
-5. **Configure Health Check Path**:
-   - Click **Advanced** settings.
-   - Set **Health Check Path** to: `/health` (Stockpile has a built-in health endpoint).
-
-6. **Deploy**:
-   - Click **Create Web Service**.
-   - Render will build and deploy your service. Once live, you will get a public URL like:
-     `https://stockpile-backend.onrender.com`
-
-7. **Connect Frontend to Render Backend**:
-   - In your frontend deployment (e.g. Vercel) or local `.env.local`, set:
-     ```env
-     VITE_API_URL=https://stockpile-backend.onrender.com/api
-     ```
-
----
-
-### Option B: Blueprint Deployment (`render.yaml`)
-
-This repository contains a ready-to-use `render.yaml` file:
-1. In your Render Dashboard, click **New +** ➔ **Blueprint**.
-2. Select your `Chigybillionz/novhack` repository.
-3. Render automatically reads `render.yaml`, configures the `backend` root directory, build/start commands, and health checks.
-4. Input your `MONGO_URI`, `GEMINI_API_KEY` and (optionally) `ELEVENLABS_API_KEY` when prompted and click **Apply**.
-
----
+See `VERCEL_DEPLOYMENT.md` for frontend deployment notes and `GEMINI_SETUP.md` for Gemini API key setup.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Released under the MIT License.
 
 ## 🔗 Links
 
-- **GitHub Repository:** [https://github.com/Chigybillionz/novhack.git](https://github.com/Chigybillionz/novhack.git)
-- **Author:** [Chigybillionz](https://github.com/Chigybillionz)
+- **GitHub Repository:** [https://github.com/Chigybillionz/novhack](https://github.com/Chigybillionz/novhack)
+- **Author:** Okorie Chigozie ([Chigybillionz](https://github.com/Chigybillionz))
 
 ---
 
-**Last Updated:** November 2026 • **Version:** 1.0.0
+**Version:** 1.0.0 • Built for TCC'26
