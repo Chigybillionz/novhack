@@ -21,10 +21,10 @@ import { getCoachSnapshot, askBusinessCoach } from "../../services/geminiService
 import { useLanguage } from "../../i18n/LanguageContext";
 
 const QUICK_QUESTIONS = [
-  "Who owe me money pass?",
-  "How much I gain this week?",
-  "How much I spend this week?",
-  "How my business dey today?",
+  t("quick_q_owe_money", "Who owe me money pass?"),
+  t("quick_q_weekly_gain", "How much I gain this week?"),
+  t("quick_q_weekly_spend", "How much I spend this week?"),
+  t("quick_q_business_status", "How my business dey today?"),
 ];
 
 const COACH_LANGUAGES = ["English", "Pidgin", "Efik", "Yoruba", "Igbo", "Hausa"];
@@ -497,7 +497,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
         {/* Suggested Quick-Ask Chips */}
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
-            Quick Questions
+            {t("quick_q_label", "Quick Questions")}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {QUICK_QUESTIONS.map((q) => (
@@ -742,3 +742,4 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
     </AppShell>
   );
 }
+
