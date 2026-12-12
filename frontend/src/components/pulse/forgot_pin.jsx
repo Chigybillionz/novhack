@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { sendResetCode, verifyResetCode, resetPin } from "../../services/authService";
+import { useLanguage } from "../../i18n/LanguageContext";
 
 const CODE_LENGTH = 4;
 const PIN_LENGTH = 4;
@@ -95,6 +96,7 @@ function Dots({ length, filled }) {
 }
 
 export default function ForgotPin({ onNavigate, onBack, email }) {
+  const { t } = useLanguage();
   const [step, setStep] = useState("verify"); // verify | code | create | confirm | done
   const [code, setCode] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -206,7 +208,7 @@ export default function ForgotPin({ onNavigate, onBack, email }) {
           >
             <Icon name="back" />
           </button>
-          <h1>Reset Trade PIN</h1>
+          <h1>{t("forgot_title", "Reset Trade PIN")}</h1>
           <span className="forgot-pin-topbar-spacer" aria-hidden="true" />
         </header>
 
@@ -233,7 +235,7 @@ export default function ForgotPin({ onNavigate, onBack, email }) {
                 <span className="forgot-pin-badge">
                   <Icon name="phone" />
                 </span>
-                <h2>Reset your Trade PIN</h2>
+                <h2>{t("forgot_sub", "Reset your Trade PIN")}</h2>
                 <p>
                   We&apos;ll send a 4-digit reset code to your registered email
                   address to confirm it&apos;s you.
@@ -257,7 +259,7 @@ export default function ForgotPin({ onNavigate, onBack, email }) {
                 <span className="forgot-pin-badge">
                   <Icon name="phone" />
                 </span>
-                <h2>Enter reset code</h2>
+                <h2>{t("forgot_code", "Enter reset code")}</h2>
                 <p>
                   Enter the 4-digit code we sent to <strong>{masked}</strong>.
                 </p>
@@ -322,7 +324,7 @@ export default function ForgotPin({ onNavigate, onBack, email }) {
                 <span className="forgot-pin-badge success">
                   <Icon name="check" />
                 </span>
-                <h2>Trade PIN updated</h2>
+                <h2>{t("forgot_success", "Trade PIN updated")}</h2>
                 <p>
                   Your new Trade PIN is ready. Use it to approve your next
                   transaction.
@@ -334,7 +336,7 @@ export default function ForgotPin({ onNavigate, onBack, email }) {
                     onNavigate && onNavigate("pulse_trade_pin")
                   }
                 >
-                  <span>Back to Trade PIN</span>
+                  <span>{t("forgot_back", "Back to Trade PIN")}</span>
                   <Icon name="arrow" />
                 </button>
               </>

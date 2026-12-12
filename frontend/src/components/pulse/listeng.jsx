@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { VoiceRecorder } from '../../services/voiceRecorder';
 import Header from '../home/Header';
 import NavigationBar from '../home/NavigationBar';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function MicrophoneIcon() {
   return (
@@ -33,6 +34,7 @@ function StopIcon() {
 }
 
 export default function Listeng({ onNavigate, businessName }) {
+  const { t } = useLanguage();
   const recorderRef = useRef(null);
   const timerRef = useRef(null);
   const isStartingRef = useRef(false);
@@ -175,7 +177,7 @@ export default function Listeng({ onNavigate, businessName }) {
               cursor: 'default',
             }}
           >
-            Log a Trade
+            {t("pulse_mode_log_trade", "Log a Trade")}
           </button>
           <button
             type="button"
@@ -191,7 +193,7 @@ export default function Listeng({ onNavigate, businessName }) {
               cursor: 'pointer',
             }}
           >
-            Ask AI Coach
+            {t("pulse_mode_ask_coach", "Ask AI Coach")}
           </button>
         </div>
 
@@ -222,13 +224,13 @@ export default function Listeng({ onNavigate, businessName }) {
         </button>
 
         <h1 id="listening-title">
-          {isRecording ? `Listening... (${formatTimer(recordSeconds)})` : "Pulse AI Ready"}
+          {isRecording ? `${t("pulse_state_listening", "Listening...")} (${formatTimer(recordSeconds)})` : t("pulse_title_ready", "Pulse AI Ready")}
         </h1>
 
         <p>
           {isRecording 
-            ? 'Go ahead, tell me about your trade (e.g., "Sold 2 bags of garri for 15k" or "I sell am 5k")' 
-            : 'Tap Start Recording to log your trade via voice.'}
+            ? t("pulse_prompt_recording", "Go ahead, tell me about your trade (e.g., \"Sold 2 bags of garri for 15k\" or \"I sell am 5k\")") 
+            : t("pulse_subtitle_ready", "Tap Start Recording to log your trade via voice.")}
         </p>
 
         {micError && (
@@ -260,7 +262,7 @@ export default function Listeng({ onNavigate, businessName }) {
               <div style={{ width: 20, height: 20, flexShrink: 0, marginRight: 4 }}>
                 <MicrophoneIcon />
               </div>
-              <span>{isStarting ? 'Starting...' : 'Start Recording'}</span>
+              <span>{isStarting ? t("pulse_btn_starting", "Starting...") : t("pulse_btn_start", "Start Recording")}</span>
             </button>
           ) : (
             <button 
@@ -269,7 +271,7 @@ export default function Listeng({ onNavigate, businessName }) {
               onClick={handleStopAndAnalyze}
             >
               <StopIcon />
-              <span>Stop &amp; Analyze</span>
+              <span>{t("voice_stop_analyze", "Stop &amp; Analyze")}</span>
             </button>
           )}
           <button 
@@ -285,3 +287,4 @@ export default function Listeng({ onNavigate, businessName }) {
     </main>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Mic,
   Square,
@@ -572,7 +572,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
             }}
           >
             <Send size={15} />
-            <span>Ask</span>
+            <span>{t("coach_ask", "Ask")}</span>
           </button>
         </form>
 
