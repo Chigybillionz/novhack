@@ -20,11 +20,11 @@ import { VoiceRecorder } from "../../services/voiceRecorder";
 import { getCoachSnapshot, askBusinessCoach } from "../../services/geminiService";
 import { useLanguage } from "../../i18n/LanguageContext";
 
-const QUICK_QUESTIONS = [
-  t("quick_q_owe_money", "Who owe me money pass?"),
-  t("quick_q_weekly_gain", "How much I gain this week?"),
-  t("quick_q_weekly_spend", "How much I spend this week?"),
-  t("quick_q_business_status", "How my business dey today?"),
+const QUICK_QUESTION_DEFS = [
+  { key: "quick_q_owe_money", fallback: "Who owe me money pass?" },
+  { key: "quick_q_weekly_gain", fallback: "How much I gain this week?" },
+  { key: "quick_q_weekly_spend", fallback: "How much I spend this week?" },
+  { key: "quick_q_business_status", fallback: "How my business dey today?" },
 ];
 
 const COACH_LANGUAGES = ["English", "Pidgin", "Efik", "Yoruba", "Igbo", "Hausa"];
@@ -45,6 +45,7 @@ function base64ToBlobUrl(base64, mimeType) {
 export default function VoiceCoach({ onNavigate, businessName = "My Store", email }) {
   const isDesktop = useIsDesktop();
   const { language, setLanguage, t } = useLanguage();
+  const QUICK_QUESTIONS = QUICK_QUESTION_DEFS.map(({ key, fallback }) => t(key, fallback));
 
   const [snapshot, setSnapshot] = useState(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(true);
