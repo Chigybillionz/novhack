@@ -246,7 +246,7 @@ export default function QuickActionsGrid({
               {t('qa_coach_title')}
             </div>
             <div style={{ fontSize: 11, color: '#a7f3d0', fontWeight: 500 }}>
-              &ldquo;Who owe me money pass?&rdquo;
+              &ldquo;{t('quick_q_owe_money', 'Who owe me money pass?')}&rdquo;
             </div>
           </div>
         </div>

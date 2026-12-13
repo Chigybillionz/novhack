@@ -582,7 +582,7 @@ export default function WeeklyPulse({ onNavigate, businessName, initialPeriod = 
               }}
             >
               <span style={{ fontSize: 10, fontWeight: 700, color: "#9ca3af", letterSpacing: "0.1em", textTransform: "uppercase", userSelect: "none" }}>
-                Market Intelligence
+                {t("pulse_market_intel", "Market Intelligence")}
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
                 <div style={{ width: 40, height: 40, borderRadius: "50%", backgroundColor: "#d1fae5", color: "#065f46", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -629,7 +629,7 @@ export default function WeeklyPulse({ onNavigate, businessName, initialPeriod = 
                   <line x1="10" y1="22" x2="14" y2="22" />
                 </svg>
                 <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                  AI Smart Advice
+                  {t("pulse_smart_advice", "AI Smart Advice")}
                 </span>
               </div>
 

@@ -15,6 +15,7 @@ import PrimaryWalletCard from "./PrimaryWalletCard";
 import PaymentModal from "./PaymentModal";
 import ReceiveModal from "./ReceiveModal";
 import HomeServiceDrawer from "./HomeServiceDrawer";
+import { useLanguage } from "../../i18n/LanguageContext";
 
 export default function Homepage({
   onNavigate,
@@ -36,6 +37,7 @@ export default function Homepage({
   onDeleteTransaction,
 }) {
   const isDesktop = useIsDesktop();
+  const { t } = useLanguage();
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showReceiveModal, setShowReceiveModal] = useState(false);
@@ -128,8 +130,8 @@ export default function Homepage({
       <HomeServiceDrawer
         isOpen={showPulseDrawer}
         onClose={() => setShowPulseDrawer(false)}
-        title="Stockpile Audio Pulse"
-        subtitle="Daily Voice Advice & Market Summary"
+        title={t("mpulse_title", "Stockpile Audio Pulse")}
+        subtitle={t("mpulse_subtitle", "Daily Voice Advice & Market Summary")}
       >
         <div style={{ padding: "16px 20px" }}>
           <MarketPulse

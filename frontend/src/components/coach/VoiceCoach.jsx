@@ -370,7 +370,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                 }}
               >
                 <Sparkles size={12} />
-                Ask Your Ledger • TCC&apos;26 AI
+                {t("coach_ask_ledger_badge", "Ask Your Ledger • TCC'26 AI")}
               </div>
               <h2 style={{ margin: "0 0 6px", fontSize: isDesktop ? 22 : 19, fontWeight: 800 }}>
                 {t("coach_title", "AI Business Coach")}
@@ -437,7 +437,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
             >
               <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10.5, color: "#a7f3d0", fontWeight: 700 }}>
                 <TrendingUp size={13} />
-                Week Profit
+                {t("coach_week_profit", "Week Profit")}
               </div>
               <div style={{ fontSize: 15, fontWeight: 800, marginTop: 3 }}>
                 {loadingSnapshot ? "..." : fmtNaira(weekProfit)}
@@ -459,14 +459,14 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
             >
               <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10.5, color: "#fde68a", fontWeight: 700 }}>
                 <Users size={13} />
-                Debtors
+                {t("coach_debtors", "Debtors")}
               </div>
               <div style={{ fontSize: 15, fontWeight: 800, marginTop: 3 }}>
                 {loadingSnapshot ? "..." : fmtNaira(totalOwed)}
               </div>
               {topDebtor && (
                 <div style={{ fontSize: 10, color: "#cbd5e1", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  Top: {topDebtor.name}
+                  {t("coach_top_debtor", { name: topDebtor.name })}
                 </div>
               )}
             </button>
@@ -486,7 +486,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
             >
               <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10.5, color: "#93c5fd", fontWeight: 700 }}>
                 <TrendingUp size={13} />
-                This Week
+                {t("coach_this_week", "This Week")}
               </div>
               <div style={{ fontSize: 15, fontWeight: 800, marginTop: 3 }}>
                 {loadingSnapshot ? "..." : fmtNaira(weekProfit)}
@@ -630,10 +630,10 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
           >
             <MessageSquare size={28} color="#10b981" style={{ margin: "0 auto 10px" }} />
             <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>
-              Your ledger is ready to talk
+              {t("coach_ready_title", "Your ledger is ready to talk")}
             </div>
             <div style={{ fontSize: 13 }}>
-              Tap the green mic or pick a question above to inspect your real-time profit, debtors, and stock.
+              {t("coach_ready_desc", "Tap the green mic or pick a question above to inspect your real-time profit, debtors, and stock.")}
             </div>
           </div>
         ) : (
@@ -652,7 +652,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                   }}
                 >
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginBottom: 8 }}>
-                    You asked: &ldquo;{m.prompt}&rdquo;
+                    {t("coach_you_asked", { prompt: m.prompt })}
                   </div>
 
                   <div style={{ fontSize: 15, color: "#0f172a", lineHeight: 1.55, fontWeight: 500, marginBottom: 12 }}>
@@ -672,7 +672,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                         marginBottom: 12,
                       }}
                     >
-                      Tip: {m.suggestedAction}
+                      {t("coach_tip", { action: m.suggestedAction })}
                     </div>
                   )}
 
@@ -722,7 +722,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                             cursor: "pointer",
                           }}
                         >
-                          Open Debtors
+                          {t("coach_open_debtors", "Open Debtors")}
                         </button>
                       )}
                     </div>

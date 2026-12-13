@@ -279,7 +279,7 @@ export default function Listeng({ onNavigate, businessName }) {
             className="listening-cancel cursor-pointer"
             onClick={() => onNavigate && onNavigate('home')}
           >
-            Cancel
+            {t("common_cancel", "Cancel")}
           </button>
         </div>
       </section>
