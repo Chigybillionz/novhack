@@ -345,6 +345,25 @@ const transcribeAndAnalyze = async (req, res) => {
           "Gemini transaction analysis failed after ElevenLabs transcription:",
           error.message
         );
+        // Gemini is down or out of quota, but Scribe heard the merchant.
+        // Build the trade locally so a capture is never lost.
+        const extracted = extractAmountFromTranscript(sttTranscript);
+        if (extracted && extracted.amount > 0) {
+          const lower = sttTranscript.toLowerCase();
+          const isCredit = /\b(owe|owing|credit|debt|on credit|will pay|pay later|balance)\b/.test(lower);
+          const isExpense = /\b(bought|buy|purchase|purchased|spent|expense|paid for|transport|fuel)\b/.test(lower);
+          return {
+            transcript: sttTranscript,
+            type: isCredit ? "CREDIT" : isExpense ? "Expense" : "Income",
+            amount: extracted.amount,
+            description: sttTranscript,
+            category: "Other",
+            creditDetails: isCredit ? { customerName: "Customer", dueDate: null } : null,
+            detectedAmountRaw: extracted.raw,
+            sttProvider: "elevenlabs",
+            analysisUnavailable: false,
+          };
+        }
         return {
           transcript: sttTranscript,
           type: "UNKNOWN_AMOUNT",
