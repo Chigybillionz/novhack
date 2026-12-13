@@ -112,9 +112,12 @@ async function transcribeAudio(audioBase64, mimeType = "audio/webm") {
 
 /**
  * Synthesizes speech with ElevenLabs Flash v2.5.
+ * `languageCode` is an ISO 639-1 code Flash understands (e.g. "en"); omit
+ * or pass null for auto-detection. Flash does NOT speak Yoruba, Igbo,
+ * Hausa, Efik or Pidgin — callers use Gemini TTS for those replies.
  * Returns { audioBase64 (MP3), mimeType, provider }.
  */
-async function textToSpeech(text) {
+async function textToSpeech(text, languageCode = null) {
   if (!isConfigured()) {
     throw serviceError("ElevenLabs API key not configured on server", 500);
   }
@@ -141,9 +144,12 @@ async function textToSpeech(text) {
         body: JSON.stringify({
           text: script,
           model_id: modelId,
+          ...(languageCode ? { language_code: languageCode } : {}),
           voice_settings: { stability: 0.5, similarity_boost: 0.75 },
         }),
-        signal: AbortSignal.timeout(30000),
+        // Flash is fast (<1s typical); 10s is generous headroom that still
+        // fails over to Gemini quickly instead of stalling the reply.
+        signal: AbortSignal.timeout(10000),
       }
     );
   } catch (error) {

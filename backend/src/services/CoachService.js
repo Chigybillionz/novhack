@@ -3,6 +3,10 @@ const Debtor = require("../models/Debtor");
 const WelcomeUser = require("../models/WelcomeUser");
 const { calculateFinancials } = require("../utils/financialEngine");
 const { generateTtsAudio } = require("./WeeklySummaryService");
+const {
+  normalizeAppLanguage,
+  resolveAskLanguage,
+} = require("../utils/languageDetection");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -144,6 +148,9 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
   const topDebtor = snapshot.debtors.topDebtors[0];
   const isPidgin = language === "Pidgin";
   const isEfik = language === "Efik";
+  const isYoruba = language === "Yoruba";
+  const isIgbo = language === "Igbo";
+  const isHausa = language === "Hausa";
 
   // 1. Debtors query
   if (
@@ -152,6 +159,8 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
     q.includes("credit") ||
     q.includes("remind") ||
     q.includes("gbese") ||
+    q.includes("bashi") ||
+    q.includes("ugwo") ||
     q.includes("isọn") ||
     q.includes("ison")
   ) {
@@ -160,6 +169,12 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
         ? `Good news! Nobody dey owe ${snapshot.merchant.businessName} any money right now.`
         : isEfik
         ? `Eti mbụk! Baba owo kiet ikamake ${snapshot.merchant.businessName} isọn ke emi.`
+        : isYoruba
+        ? `Iroyin rere! Kò sí ẹni tí ó jẹ ${snapshot.merchant.businessName} gbese lọ́wọ́lọ́wọ́.`
+        : isIgbo
+        ? `Ozi ọma! Ọ dịghị onye ji ${snapshot.merchant.businessName} ugwo ugbua.`
+        : isHausa
+        ? `Labari mai daɗi! Babu wanda yake bin ${snapshot.merchant.businessName} bashi yanzu.`
         : `Great news! Nobody currently owes ${snapshot.merchant.businessName} any money.`;
       return { answer, intent: "DEBTORS", suggestedAction: "Keep logging credit sales by voice." };
     }
@@ -168,6 +183,12 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
       ? `${topDebtor.name} owe you pass with ${formatNaira(topDebtor.amount)}. Total money wey ${snapshot.debtors.activeCount} customer(s) dey owe you na ${formatNaira(snapshot.debtors.totalOwed)}. Tap Debtors to send WhatsApp reminder now.`
       : isEfik
       ? `${topDebtor.name} akama fi isọn akan ke ${formatNaira(topDebtor.amount)}. Kpukpru isọn emi mme owo ${snapshot.debtors.activeCount} ẹkamade fi edi ${formatNaira(snapshot.debtors.totalOwed)}.`
+      : isYoruba
+      ? `${topDebtor.name} ni ó jẹ ọ gbese ju lọ, ${formatNaira(topDebtor.amount)}. Lapapọ, oníbàárà ${snapshot.debtors.activeCount} ló jẹ ọ lapapọ ${formatNaira(snapshot.debtors.totalOwed)}.`
+      : isIgbo
+      ? `${topDebtor.name} ka ji gị ụgwọ kacha, ${formatNaira(topDebtor.amount)}. N'ozuzu, ndị ahịa ${snapshot.debtors.activeCount} ji gị ụgwọ ${formatNaira(snapshot.debtors.totalOwed)}.`
+      : isHausa
+      ? `${topDebtor.name} ne yake bin ka bashi mafi yawa, ${formatNaira(topDebtor.amount)}. Baki ɗaya, masu bashi ${snapshot.debtors.activeCount} sun ci ${formatNaira(snapshot.debtors.totalOwed)}.`
       : `${topDebtor.name} owes you the most at ${formatNaira(topDebtor.amount)}. Across ${snapshot.debtors.activeCount} active debtor(s), total money outside is ${formatNaira(snapshot.debtors.totalOwed)}.`;
 
     return {
@@ -178,9 +199,17 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
   }
 
   // 2. Today performance
-  if (q.includes("today") || q.includes("mfịn") || q.includes("mfin")) {
+  if (q.includes("today") || q.includes("mfịn") || q.includes("mfin") || q.includes("loni") || q.includes("taa") || q.includes("yau")) {
     const answer = isPidgin
       ? `Today, you don record ${snapshot.today.txCount} trade(s) with sales of ${formatNaira(snapshot.today.salesRevenue)} and net profit of ${formatNaira(snapshot.today.netProfit)}.`
+      : isYoruba
+      ? `Lónìí, o ti kọ ${snapshot.today.txCount} iṣòwò pẹ̀lú títa ${formatNaira(snapshot.today.salesRevenue)} àti èrè ${formatNaira(snapshot.today.netProfit)}.`
+      : isIgbo
+      ? `Taa, ị debanyela azụmahịa ${snapshot.today.txCount} na ere ${formatNaira(snapshot.today.salesRevenue)} na uru ${formatNaira(snapshot.today.netProfit)}.`
+      : isHausa
+      ? `Yau, ka yi rikodin ciniki ${snapshot.today.txCount} da tallace-tallace ${formatNaira(snapshot.today.salesRevenue)} da riba ${formatNaira(snapshot.today.netProfit)}.`
+      : isEfik
+      ? `Mfịn emi, a-ama ọkọọb ${snapshot.today.txCount} mme etok ye tita ${formatNaira(snapshot.today.salesRevenue)} ye udori ${formatNaira(snapshot.today.netProfit)}.`
       : `Today you recorded ${snapshot.today.txCount} transaction(s), bringing ${formatNaira(snapshot.today.salesRevenue)} in sales and ${formatNaira(snapshot.today.netProfit)} in net profit.`;
     return { answer, intent: "PROFIT", suggestedAction: "Keep recording every sale until shop closes." };
   }
@@ -197,6 +226,12 @@ function buildFallbackCoachAnswer(question, snapshot, language) {
     ? `This week, ${snapshot.merchant.businessName} don sell ${formatNaira(snapshot.thisWeek.salesRevenue)} and gain ${formatNaira(snapshot.thisWeek.netProfit)} net profit across ${snapshot.thisWeek.txCount} trade(s).${sellerNote} Money wey customers dey owe you na ${formatNaira(snapshot.debtors.totalOwed)}.`
     : isEfik
     ? `Ke urua emi, ${snapshot.merchant.businessName} anyam urua ${formatNaira(snapshot.thisWeek.salesRevenue)} onyụn̄ adia udori ${formatNaira(snapshot.thisWeek.netProfit)}. Isọn emi mme owo ẹkamade edi ${formatNaira(snapshot.debtors.totalOwed)}.`
+    : isYoruba
+    ? `Ọ̀sẹ̀ yìí, ${snapshot.merchant.businessName} tà ${formatNaira(snapshot.thisWeek.salesRevenue)} ó sì ní èrè ${formatNaira(snapshot.thisWeek.netProfit)} lójú iṣòwò ${snapshot.thisWeek.txCount}.${sellerNote} Lapapọ gbese tí àwọn oníbàárà jẹ ọ ni ${formatNaira(snapshot.debtors.totalOwed)}.`
+    : isIgbo
+    ? `Izu a, ${snapshot.merchant.businessName} resịrị ${formatNaira(snapshot.thisWeek.salesRevenue)} nwetakwara uru ${formatNaira(snapshot.thisWeek.netProfit)} site n'azụmahịa ${snapshot.thisWeek.txCount}.${sellerNote} Ego ndị ahịa ji gị ugwo bụ ${formatNaira(snapshot.debtors.totalOwed)}.`
+    : isHausa
+    ? `Wannan makon, ${snapshot.merchant.businessName} ta sayar da ${formatNaira(snapshot.thisWeek.salesRevenue)} ta kuma samu riba ${formatNaira(snapshot.thisWeek.netProfit)} cikin ciniki ${snapshot.thisWeek.txCount}.${sellerNote} Bashi da abokan ciniki ke bin ka ya kai ${formatNaira(snapshot.debtors.totalOwed)}.`
     : `This week, ${snapshot.merchant.businessName} generated ${formatNaira(snapshot.thisWeek.salesRevenue)} in sales with ${formatNaira(snapshot.thisWeek.netProfit)} in net profit across ${snapshot.thisWeek.txCount} transaction(s).${sellerNote} Outstanding customer credit stands at ${formatNaira(snapshot.debtors.totalOwed)}.`;
 
   return {
@@ -226,7 +261,7 @@ ${hasAudio ? "Listen to the attached audio (may be English, Nigerian Pidgin, Efi
 
 STRICT RULES:
 - Use ONLY the real numbers from the LIVE MONGODB LEDGER SNAPSHOT above. Never invent customers, sales, or Naira figures.
-- Reply in ${targetLanguage}. If ${targetLanguage} is Pidgin, use natural, respectful Nigerian Pidgin. If Efik, use clear Efik/Ibibio mixed with Nigerian Naira figures.
+- Reply ONLY in ${targetLanguage} — every word of "answer" must be in ${targetLanguage}. Never answer in English unless ${targetLanguage} is English. If ${targetLanguage} is Pidgin, use natural, respectful Nigerian Pidgin. If Efik, use clear Efik/Ibibio mixed with Nigerian Naira figures. If Yoruba, Igbo or Hausa, use that language fully with natural spoken phrasing.
 - Do NOT use asterisks or markdown in "answer".
 - Keep "answer" concise so it sounds natural when spoken aloud.`;
 }
@@ -240,11 +275,34 @@ async function answerMerchantQuestion({
   audioBase64 = null,
   mimeType = "audio/webm",
   languageOverride = null,
+  spokenLanguage = null,
+  scribeLanguageCode = null,
   geminiRunner,
 }) {
-  const snapshot = await buildMerchantSnapshot(userId);
-  const targetLanguage = languageOverride || snapshot.merchant.preferredLanguage || "English";
+  const startedAt = Date.now();
   const cleanQuestion = String(question || "").trim();
+  // Reply language follows the language the merchant ASKED in:
+  //   Scribe spoken code > detected text language of the question > explicit
+  //   spokenLanguage param > screen language > profile language > English.
+  // English is used only when the merchant asked in English (or no ask
+  // language could be detected at all).
+  const askLanguage = resolveAskLanguage({
+    text: cleanQuestion,
+    scribeLanguageCode,
+  });
+  const snapshot = await buildMerchantSnapshot(userId);
+  const snapshotMs = Date.now() - startedAt;
+  let targetLanguage =
+    (askLanguage && askLanguage.language) ||
+    normalizeAppLanguage(spokenLanguage) ||
+    normalizeAppLanguage(languageOverride) ||
+    normalizeAppLanguage(snapshot.merchant.preferredLanguage) ||
+    "English";
+  const languageSource =
+    (askLanguage && askLanguage.source) ||
+    (normalizeAppLanguage(spokenLanguage) ? "spoken" : null) ||
+    (normalizeAppLanguage(languageOverride) ? "screen" : null) ||
+    "profile";
   const hasAudio = Boolean(audioBase64);
 
   if (!cleanQuestion && !hasAudio) {
@@ -265,6 +323,7 @@ async function answerMerchantQuestion({
 
       const response = await geminiRunner(parts);
       const text = response.response.text();
+      console.log(`[coach] gemini=${Date.now() - startedAt - snapshotMs}ms snapshot=${snapshotMs}ms lang=${targetLanguage} (${languageSource})`);
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const json = JSON.parse(jsonMatch[0]);
@@ -295,8 +354,10 @@ async function answerMerchantQuestion({
     }
   }
 
-  // Generate optional voice reply (non-blocking if TTS is unavailable)
-  const tts = await generateTtsAudio(parsedResult.answer).catch(() => null);
+  // Generate optional voice reply in the same language the merchant asked in.
+  const ttsStartedAt = Date.now();
+  const tts = await generateTtsAudio(parsedResult.answer, targetLanguage).catch(() => null);
+  console.log(`[coach] tts=${Date.now() - ttsStartedAt}ms total=${Date.now() - startedAt}ms lang=${targetLanguage} (${languageSource}) fallback=${usedFallback}`);
 
   return {
     transcript: parsedResult.transcript,
@@ -304,6 +365,7 @@ async function answerMerchantQuestion({
     intent: parsedResult.intent,
     suggestedAction: parsedResult.suggestedAction,
     language: targetLanguage,
+    languageSource,
     usedFallback,
     audioBase64: tts ? tts.audioBase64 : null,
     mimeType: tts ? tts.mimeType : null,

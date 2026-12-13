@@ -11,6 +11,7 @@ const {
   isConfigured: elevenConfigured,
   transcribeAudio: elevenTranscribe,
 } = require("../services/ElevenLabsService");
+const { resolveAskLanguage } = require("../utils/languageDetection");
 
 // Initialize with the environment variable from backend, explicitly defining the base URL
 // to avoid routing to broken internal proxies like daily-cloudcode-pa
@@ -501,7 +502,10 @@ const askBusinessCoach = async (req, res) => {
     // has to reason over text (and keeps its audio path as a fallback).
     let coachQuestion = question;
     let coachAudio = audioBase64;
+    let spokenLanguage = null;
+    let scribeLanguageCode = null;
     if (audioBase64 && elevenConfigured()) {
+      const sttStartedAt = Date.now();
       try {
         const stt = await elevenTranscribe(audioBase64, mimeType);
         if (!stt.text) {
@@ -511,6 +515,10 @@ const askBusinessCoach = async (req, res) => {
         }
         coachQuestion = stt.text;
         coachAudio = null;
+        scribeLanguageCode = stt.languageCode || null;
+        const resolved = resolveAskLanguage({ text: stt.text, scribeLanguageCode });
+        spokenLanguage = resolved ? resolved.language : null;
+        console.log(`[coach] STT elevenlabs=${Date.now() - sttStartedAt}ms scribeLang=${scribeLanguageCode} askLang=${spokenLanguage || "undetected"}`);
       } catch (sttError) {
         console.warn(
           "ElevenLabs STT for coach failed, falling back to Gemini audio:",
@@ -524,6 +532,8 @@ const askBusinessCoach = async (req, res) => {
       audioBase64: coachAudio,
       mimeType,
       languageOverride: language || null,
+      spokenLanguage,
+      scribeLanguageCode,
       geminiRunner: generateWithQuotaHandling,
     });
     return res.status(200).json(result);

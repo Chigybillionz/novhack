@@ -29,6 +29,18 @@ const QUICK_QUESTION_DEFS = [
 
 const COACH_LANGUAGES = ["English", "Pidgin", "Efik", "Yoruba", "Igbo", "Hausa"];
 
+function speechLangFor(language) {
+  const map = { English: "en-NG", Pidgin: "en-NG", Efik: "en-NG", Yoruba: "yo-NG", Igbo: "ig-NG", Hausa: "ha-NG" };
+  return map[language] || "en-NG";
+}
+
+function pickVoiceFor(lang) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const primary = lang.split("-")[0].toLowerCase();
+  return voices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(primary)) || null;
+}
+
 function fmtNaira(val) {
   return `\u20A6${Math.round(Number(val) || 0).toLocaleString("en-NG")}`;
 }
@@ -103,7 +115,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
   }, [messages, isThinking]);
 
   const playReplyAudio = useCallback(
-    (msgId, text, audioBase64, mimeType) => {
+    (msgId, text, audioBase64, mimeType, replyLanguage) => {
       stopAudioPlayback();
       if (!text && !audioBase64) return;
 
@@ -126,6 +138,10 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
       if (typeof window !== "undefined" && "speechSynthesis" in window && text) {
         const utter = new SpeechSynthesisUtterance(text);
         utter.rate = 0.98;
+        const lang = speechLangFor(replyLanguage);
+        utter.lang = lang;
+        const voice = pickVoiceFor(lang);
+        if (voice) utter.voice = voice;
         setSpeakingId(msgId);
         utter.onend = () => setSpeakingId(null);
         utter.onerror = () => setSpeakingId(null);
@@ -192,7 +208,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
         }));
       }
 
-      playReplyAudio(entry.id, entry.answer, entry.audioBase64, entry.mimeType);
+      playReplyAudio(entry.id, entry.answer, entry.audioBase64, entry.mimeType, entry.language);
     } catch (err) {
       setErrorMsg(err.message || "Could not reach AI Business Coach right now.");
     } finally {
@@ -682,7 +698,7 @@ export default function VoiceCoach({ onNavigate, businessName = "My Store", emai
                       onClick={() =>
                         isSpeaking
                           ? stopAudioPlayback()
-                          : playReplyAudio(m.id, m.answer, m.audioBase64, m.mimeType)
+                          : playReplyAudio(m.id, m.answer, m.audioBase64, m.mimeType, m.language)
                       }
                       style={{
                         display: "inline-flex",

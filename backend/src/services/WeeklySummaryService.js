@@ -4,6 +4,7 @@ const {
   isConfigured: elevenConfigured,
   textToSpeech: elevenTextToSpeech,
 } = require("./ElevenLabsService");
+const { elevenLabsLanguageCode, normalizeAppLanguage } = require("../utils/languageDetection");
 
 const genAI = new GoogleGenerativeAI(
   process.env.GEMINI_API_KEY || ""
@@ -258,7 +259,7 @@ function pcmToWav(pcmBuffer, sampleRate = 24000, channels = 1) {
  * Generates TTS audio for a script using the Gemini API REST endpoint.
  * Returns { audioBase64 (WAV), mimeType } or null if TTS is unavailable.
  */
-async function generateGeminiTtsAudio(script) {
+async function generateGeminiTtsAudio(script, appLanguage = null) {
   if (!process.env.GEMINI_API_KEY) return null;
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -273,12 +274,13 @@ async function generateGeminiTtsAudio(script) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `Read this in a warm, clear, upbeat tone for a business owner: ${script}` }] }],
+          contents: [{ parts: [{ text: `Read this aloud${appLanguage ? ` in ${appLanguage}` : ""} in a warm, clear, upbeat tone for a business owner. Speak only in ${appLanguage || "the same language as the text"}, do not translate to English: ${script}` }] }],
           generationConfig: {
             responseModalities: ["AUDIO"],
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
           },
         }),
+        signal: AbortSignal.timeout(15000),
       }
     );
 
@@ -311,10 +313,16 @@ async function generateGeminiTtsAudio(script) {
  * ElevenLabs Flash v2.5 is primary (fast, natural voice); Gemini TTS is the
  * automatic fallback. Returns { audioBase64, mimeType } or null.
  */
-async function generateTtsAudio(script) {
-  if (elevenConfigured()) {
+async function generateTtsAudio(script, appLanguage = null) {
+  const targetLanguage = normalizeAppLanguage(appLanguage);
+  const elevenCode = targetLanguage ? elevenLabsLanguageCode(targetLanguage) : null;
+  // ElevenLabs Flash is primary ONLY for languages it can speak (English).
+  // It cannot speak Pidgin, Yoruba, Igbo, Hausa or Efik, so Gemini TTS
+  // speaks those replies (backup becomes primary for local languages).
+  // Legacy callers with no language keep the old ElevenLabs-first path.
+  if (elevenConfigured() && (!targetLanguage || elevenCode)) {
     try {
-      const audio = await elevenTextToSpeech(script);
+      const audio = await elevenTextToSpeech(script, elevenCode);
       if (audio?.audioBase64) return audio;
     } catch (error) {
       console.error(
@@ -323,7 +331,7 @@ async function generateTtsAudio(script) {
       );
     }
   }
-  return generateGeminiTtsAudio(script);
+  return generateGeminiTtsAudio(script, targetLanguage);
 }
 
 /* ------------------------------ public API ------------------------------ */
