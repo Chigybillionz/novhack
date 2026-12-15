@@ -16,7 +16,7 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 ## 📱 What the Project Does
 
-Traders in open-air markets cannot stop to type while measuring goods, haggling, or serving a queue. Traditional accounting apps assume a desk, a keyboard, and clean English — none of which fit a busy stall.
+Traders in open-air markets cannot stop to type while measuring goods, haggling, or serving a queue. Traditional accounting apps assume a desk, a keyboard, and clean English  none of which fit a busy stall.
 
 **Stockpile** lets a merchant record a trade by **speaking it**, then turns those spoken trades into clean books:
 
