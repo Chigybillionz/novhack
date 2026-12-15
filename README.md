@@ -115,7 +115,7 @@ All of this is dated in the commit history. Each item was reviewed, built, or fi
 | Layer          | Technology                                                         |
 | -------------- | ------------------------------------------------------------------ |
 | Frontend       | React 19, Vite, TailwindCSS, React Router, Lucide icons            |
-| Backend        | Node.js (>=18), Express 5, MongoDB + Mongoose, JWT, bcrypt         |
+| Backend        | Node.js (>=20.19.0), Express 5, MongoDB + Mongoose, JWT, bcryptjs  |
 | Speech-to-text | ElevenLabs Scribe (`scribe_v2`)                                    |
 | Text-to-speech | ElevenLabs Flash v2.5, with Gemini TTS fallback                    |
 | Language model | Google Gemini (`gemini-3.6-flash`, fallback `gemini-flash-latest`) |
@@ -127,7 +127,7 @@ All of this is dated in the commit history. Each item was reviewed, built, or fi
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 20.19.0 or newer
 - A MongoDB database (local or MongoDB Atlas)
 - A Gemini API key
 - Optional: an ElevenLabs API key (without it, voice recordings are sent straight to Gemini)
@@ -154,6 +154,7 @@ MONGO_URI=mongodb://localhost:27017/marketpulse
 JWT_SECRET=replace-with-a-long-random-secret
 GEMINI_API_KEY=your_gemini_api_key
 ELEVENLABS_API_KEY=your_elevenlabs_api_key
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
 
 # Real email delivery for Forgot PIN / Forgot Password
 SMTP_SERVICE=gmail
@@ -195,21 +196,35 @@ Open `http://localhost:3000`.
 
 ### 4. Optional scripts
 
+From the repository root, after installing dependencies in `backend/` and `frontend/`:
+
 ```bash
-# Frontend production build / lint
+# Lint, test, or build both apps
+npm run lint
+npm test
+npm run build
+
+# MongoDB integration tests (backend only)
+cd backend
+npm run test:integration
+```
+
+Integration tests read only `MONGO_URI_TEST`; use a disposable database whose name ends in `_test`.
+
+App-specific commands are also available. Run each from the repository root:
+
+```bash
+# Frontend build, lint, and unit tests
 cd frontend
 npm run build
 npm run lint
-
-# Frontend unit test
 npm test
+```
 
-# Backend pure unit tests
+```bash
+# Backend unit tests
 cd backend
 npm test
-
-# MongoDB integration tests require MONGO_URI_TEST with a database ending in _test
-npm run test:integration
 ```
 
 ### 5. Environment variables reference
@@ -223,7 +238,7 @@ npm run test:integration
 | `MONGO_URI_TEST`                                                        | Integration tests only | Test MongoDB URI; database name must end in `_test`               |
 | `JWT_SECRET`                                                            | Yes                    | Signs session tokens                                              |
 | `GEMINI_API_KEY`                                                        | Yes                    | Transaction extraction, coach answers, summaries                  |
-| `CORS_ORIGINS`                                                          | Production             | Comma-separated frontend origins, including the Vercel deployment |
+| `CORS_ORIGINS`                                                          | Production             | Comma-separated allowed frontend origins; local dev ports are allowed by default |
 | `ELEVENLABS_API_KEY`                                                    | Optional               | Scribe speech-to-text and voice playback                          |
 | `SMTP_SERVICE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM`                | Optional               | PIN/password reset emails                                         |
 | `ELEVENLABS_STT_MODEL` / `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_VOICE_ID` | Optional               | Voice model overrides                                             |
@@ -233,7 +248,7 @@ npm run test:integration
 
 | Variable           | Purpose                                                                                |
 | ------------------ | -------------------------------------------------------------------------------------- |
-| `VITE_BACKEND_URL` | Backend API base URL for production builds (e.g. `https://<service>.onrender.com/api`) |
+| `VITE_BACKEND_URL` | Backend API base URL for production builds (e.g. `https://<service>.onrender.com/api`); local development defaults to `http://localhost:5000/api` |
 
 ---
 
@@ -241,24 +256,37 @@ npm run test:integration
 
 ```text
 novhack/
+├── .github/
+│   └── workflows/ci.yml       # CI: lint, unit tests, and builds
 ├── backend/
+│   ├── package.json
+│   ├── scripts/               # Integration-test runner
 │   ├── src/
-│   │   ├── controllers/       # Auth, transactions, debtors, AI, savings, notifications, portability
-│   │   ├── middleware/        # JWT authentication (protect / protectOrEmail)
-│   │   ├── models/            # Mongoose schemas (user, transaction, debtor, savings, notification)
-│   │   ├── routes/            # /api/welcome-auth, /api/transactions, /api/debtors, /api/ai, ...
-│   │   ├── services/          # Gemini, ElevenLabs, coach snapshot, weekly summary, email
-│   │   ├── utils/             # Financial engine and helper utilities
-│   │   └── index.js           # Express app, health endpoints, DB connection
-│   ├── tests/                 # Node test scripts for auth, portability, AI fallback, engine
+│   │   ├── app.js             # Express app, middleware, routes, and error handlers
+│   │   ├── server.js          # Database connection, HTTP listener, and shutdown
+│   │   ├── controllers/       # HTTP handlers for auth, ledger, AI, and account features
+│   │   ├── middleware/        # JWT authentication
+│   │   ├── models/            # Mongoose schemas
+│   │   ├── routes/            # API route definitions
+│   │   ├── services/          # Business logic and external AI/email integrations
+│   │   └── utils/             # Financial engine, logging, and shared helpers
+│   ├── tests/                 # Unit and guarded MongoDB integration tests
 │   └── .env.example
 ├── frontend/
+│   ├── public/                # Static images and other browser assets
 │   ├── src/
-│   │   ├── components/        # Auth, home dashboard, pulse (voice), coach, ledger, savings, landing page
-│   │   ├── services/          # API clients (transactions, debtors, auth, savings, voice, Gemini)
-│   │   ├── i18n/              # Language context and translations
-│   │   └── App.jsx            # Routing and shared financial state
+│   │   ├── components/ui/     # Shared UI and app layouts
+│   │   ├── features/          # auth, coach, credit, landing, ledger, payments,
+│   │   │                      # profile, pulse, and savings feature modules
+│   │   ├── hooks/             # Shared React hooks
+│   │   ├── i18n/languages/    # Language provider and per-language dictionaries
+│   │   ├── services/          # API client, session, voice, and notification helpers
+│   │   ├── App.jsx            # Route definitions and shared app state
+│   │   └── main.jsx           # React entry point
+│   ├── .env.example
 │   └── vite.config.js
+├── docs/                      # Architecture, Gemini setup, and deployment guides
+├── package.json               # Root convenience scripts
 ├── render.yaml                # Render deployment blueprint
 └── README.md
 ```
@@ -283,6 +311,7 @@ novhack/
 ### AI tools used to build the sprint
 
 - **Codebuff (Buffy)** — AI coding agent used as a pair programmer for implementation, debugging, refactoring, and documentation.
+- **GitHub Copilot (Copilot SDK in VS Code)** — AI coding assistant used for implementation, debugging, refactoring, and documentation.
 - **Google Gemini** — also used during development to test prompts and model responses for transaction extraction and coach answers.
 
 ### AI services built into the product
@@ -332,7 +361,8 @@ Released under the MIT License.
 
 ## Production hardening
 
-The cleanup adds backend startup and API safeguards, JWT-only user access,
+The cleanup adds validated backend startup, allowlisted CORS, rate and payload
+limits, centralized error handling, JWT-only user access,
 centralized frontend API/session handling, route-level code splitting, on-demand
 translations, optimized images, repository documentation, and CI checks.
-Commit: `15102b7`.
+Commits: `15102b7` (hardening), `a7f5e55` (README commit reference).
