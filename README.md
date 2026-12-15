@@ -2,7 +2,7 @@
 
 A voice-first bookkeeping and credit-ledger platform for informal merchants, market traders, and micro-enterprises.
 
-Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**: AI-powered solutions to real local problems.
+Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 - **Repository:** https://github.com/Chigybillionz/novhack
 - **Author:** Okorie Chigozie (Chigybillionz)
@@ -14,15 +14,15 @@ Built for **TCC'26 — Calabar Build Hackathon (Tech Conference Calabar 2026)**:
 
 ## 👥 Team
 
-| Name | Role |
-| --- | --- |
+| Name                | Role                                                                       |
+| ------------------- | -------------------------------------------------------------------------- |
 | **Okorie Chigozie** | Sole developer — design, frontend, backend, AI integration, and deployment |
 
 ---
 
 ## 📱 What the Project Does
 
-Traders in open-air markets cannot stop to type while measuring goods, haggling, or serving a queue. Traditional accounting apps assume a desk, a keyboard, and clean English  none of which fit a busy stall.
+Traders in open-air markets cannot stop to type while measuring goods, haggling, or serving a queue. Traditional accounting apps assume a desk, a keyboard, and clean English none of which fit a busy stall.
 
 **Stockpile** lets a merchant record a trade by **speaking it**, then turns those spoken trades into clean books:
 
@@ -47,7 +47,6 @@ This was the work I received with the product. It is mine to keep, but it is not
 - **Security baseline:** trade PIN authorization, hashed passwords, and JWT sessions.
 - **Branding and assets:** logo, landing page, trader photos, background images, and a demo video.
 - **Project identity:** renamed to Stockpile, with a repository URL, project structure, tech stack, and a first AI-tool section.
-- **Finance ML engine:** a separate 10Alytics Track 2 sustainable finance and inclusion model using the UCI Credit Card dataset, plus a dashboard widget and country insights.
 
 ### 2. My work during the sprint (from 2026-12-07)
 
@@ -58,7 +57,7 @@ All of this is dated in the commit history. Each item was reviewed, built, or fi
 - **2026-12-09 — Stabilise voice login** (`fix(pulse): make voice start reliable and stop re-asking old accounts for a PIN`). Voice start no longer gets stuck, and old accounts no longer have to re-enter a PIN.
 - **2026-12-10 — Bulk erase recent cash sales** (`feat: bulk erase recent cash sales`). A merchant can clear a batch of recent cash sales at once.
 - **2026-12-10 — Login and PIN fixes, with tests** (`fix: normalize email during login`, `fix: prevent repeated trade PIN confirmation`, `refactor(payment): remove bank transfer, keep only Stockpile trader P2P`). Login is more reliable, the trade PIN is not re-asked twice, and Payment is Stockpile-to-Stockpile only.
-- **2026-12-10 — Clean up and harden the voice pipeline** (`refactor: remove the credit readiness score card from the dashboard`, `refactor: drop ML scoring service and harden the voice pipeline`, `chore: remove unused ML pipeline and dead repository files`). Dead code is gone, and the voice path is more reliable.
+- **2026-12-10 — Retire finance scoring code and harden the voice pipeline.** Dead code was removed, and the voice path was made more reliable.
 - **2026-12-11 — Simplify payments to Stockpile-to-Stockpile** (`refactor(payment): remove bank transfer, keep only Stockpile trader P2P`). Only Stockpile trader transfers remain.
 - **2026-12-12 — Localize the remaining screens** (`i18n: localize remaining screens and expand translations dictionary`, `Localize AI Coach quick-question buttons and placeholder`, `Localize pulse voice-start screen to all 6 languages and add missing nav_home key`). The six languages now cover the screens that were still in English, plus a missing navigation key.
 - **2026-12-13 — Production fixes and cleanup** (`fix: ... resolved production fails`, with several follow-up commits). Remaining production failures are resolved, and the project is tidied before submission.
@@ -113,14 +112,14 @@ All of this is dated in the commit history. Each item was reviewed, built, or fi
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, Vite, TailwindCSS, React Router, Lucide icons |
-| Backend | Node.js (>=18), Express 5, MongoDB + Mongoose, JWT, bcrypt |
-| Speech-to-text | ElevenLabs Scribe (`scribe_v2`) |
-| Text-to-speech | ElevenLabs Flash v2.5, with Gemini TTS fallback |
+| Layer          | Technology                                                         |
+| -------------- | ------------------------------------------------------------------ |
+| Frontend       | React 19, Vite, TailwindCSS, React Router, Lucide icons            |
+| Backend        | Node.js (>=18), Express 5, MongoDB + Mongoose, JWT, bcrypt         |
+| Speech-to-text | ElevenLabs Scribe (`scribe_v2`)                                    |
+| Text-to-speech | ElevenLabs Flash v2.5, with Gemini TTS fallback                    |
 | Language model | Google Gemini (`gemini-3.6-flash`, fallback `gemini-flash-latest`) |
-| Email | Nodemailer (Gmail app password or custom SMTP) |
+| Email          | Nodemailer (Gmail app password or custom SMTP)                     |
 
 ---
 
@@ -183,8 +182,7 @@ npm install
 Create `frontend/.env.local`:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
-VITE_APP_NAME=Stockpile
+VITE_BACKEND_URL=http://localhost:5000/api
 ```
 
 Run it:
@@ -206,36 +204,36 @@ npm run lint
 # Frontend unit test
 npm test
 
-# Backend tests (plain Node scripts, run individually)
+# Backend pure unit tests
 cd backend
-node tests/test_empty_scribe_fallback.js
-node tests/test_login_email_normalization.js
-node tests/test_portability.js
+npm test
+
+# MongoDB integration tests require MONGO_URI_TEST with a database ending in _test
+npm run test:integration
 ```
 
 ### 5. Environment variables reference
 
 **Backend** (`backend/.env`)
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `PORT` | No (default `5000`) | API port |
-| `MONGO_URI` | Yes | MongoDB connection string |
-| `JWT_SECRET` | Yes | Signs session tokens |
-| `GEMINI_API_KEY` | Yes | Transaction extraction, coach answers, summaries |
-| `ELEVENLABS_API_KEY` | Optional | Scribe speech-to-text and voice playback |
-| `SMTP_SERVICE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Optional | PIN/password reset emails |
-| `ELEVENLABS_STT_MODEL` / `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_VOICE_ID` | Optional | Voice model overrides |
-| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_TTS_MODEL` | Optional | Gemini model overrides |
+| Variable                                                                | Required               | Purpose                                                           |
+| ----------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+| `PORT`                                                                  | No (default `5000`)    | API port                                                          |
+| `MONGO_URI`                                                             | Production             | MongoDB connection string                                         |
+| `MONGO_URI_TEST`                                                        | Integration tests only | Test MongoDB URI; database name must end in `_test`               |
+| `JWT_SECRET`                                                            | Yes                    | Signs session tokens                                              |
+| `GEMINI_API_KEY`                                                        | Yes                    | Transaction extraction, coach answers, summaries                  |
+| `CORS_ORIGINS`                                                          | Production             | Comma-separated frontend origins, including the Vercel deployment |
+| `ELEVENLABS_API_KEY`                                                    | Optional               | Scribe speech-to-text and voice playback                          |
+| `SMTP_SERVICE` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM`                | Optional               | PIN/password reset emails                                         |
+| `ELEVENLABS_STT_MODEL` / `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_VOICE_ID` | Optional               | Voice model overrides                                             |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_TTS_MODEL`           | Optional               | Gemini model overrides                                            |
 
 **Frontend** (`frontend/.env.local`)
 
-| Variable | Purpose |
-| --- | --- |
-| `VITE_API_URL` | Backend API base URL (e.g. `http://localhost:5000/api`) |
-| `VITE_APP_NAME` | Displayed app name |
-
-> `VITE_BACKEND_URL` is also accepted as an alias for `VITE_API_URL`.
+| Variable           | Purpose                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `VITE_BACKEND_URL` | Backend API base URL for production builds (e.g. `https://<service>.onrender.com/api`) |
 
 ---
 
@@ -267,16 +265,16 @@ novhack/
 
 ### Main API routes
 
-| Base path | Covers |
-| --- | --- |
-| `/api/welcome-auth` | Signup, login, trade PIN, profile, forgot PIN/password, deletion |
-| `/api/transactions` | List/create/delete transactions, financial summary, merchant lookup, transfers |
-| `/api/debtors` | Debtors, credit sales, repayments, reminders, resolution |
-| `/api/ai` | Voice analysis, business coach, daily/weekly/monthly summaries |
-| `/api/savings` | Today's plan, confirm decision, history, stats |
-| `/api/notifications` | Notifications and notification settings |
-| `/api/portability` | Data export check, request, history, download |
-| `/health` | Uptime and DB readiness |
+| Base path            | Covers                                                                         |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `/api/welcome-auth`  | Signup, login, trade PIN, profile, forgot PIN/password, deletion               |
+| `/api/transactions`  | List/create/delete transactions, financial summary, merchant lookup, transfers |
+| `/api/debtors`       | Debtors, credit sales, repayments, reminders, resolution                       |
+| `/api/ai`            | Voice analysis, business coach, daily/weekly/monthly summaries                 |
+| `/api/savings`       | Today's plan, confirm decision, history, stats                                 |
+| `/api/notifications` | Notifications and notification settings                                        |
+| `/api/portability`   | Data export check, request, history, download                                  |
+| `/health`            | Uptime and DB readiness                                                        |
 
 ---
 
@@ -304,12 +302,12 @@ novhack/
 1. Sign in to [Render](https://dashboard.render.com/) with GitHub.
 2. Either:
    - **Blueprint:** New + → Blueprint → select this repository (Render reads `render.yaml`), or
-   - **Manual:** New + → Web Service with **Root Directory `backend`**, build `npm install`, start `npm start`.
-3. Set `MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, and optionally `ELEVENLABS_API_KEY` (plus SMTP values for reset emails).
+   - **Manual:** New + → Web Service with **Root Directory `backend`**, build `npm ci`, start `npm start`.
+3. Set `MONGO_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, and `CORS_ORIGINS` (your deployed Vercel origin(s) plus `http://localhost:3000` and `http://localhost:5173`). Add `ELEVENLABS_API_KEY` and SMTP values if needed.
 4. Health check path: `/health`.
-5. Point the frontend at the deployed API with `VITE_API_URL=https://<your-service>.onrender.com/api`.
+5. Point the frontend at the deployed API with `VITE_BACKEND_URL=https://<your-service>.onrender.com/api`.
 
-See `VERCEL_DEPLOYMENT.md` for frontend deployment notes and `GEMINI_SETUP.md` for Gemini API key setup.
+See [VERCEL_DEPLOYMENT.md](./docs/VERCEL_DEPLOYMENT.md) for frontend deployment notes and [GEMINI_SETUP.md](./docs/GEMINI_SETUP.md) for Gemini API key setup.
 
 ---
 
@@ -331,3 +329,10 @@ Released under the MIT License.
 ---
 
 **Version:** 1.0.0 • Built for TCC'26
+
+## Production hardening
+
+The cleanup adds backend startup and API safeguards, JWT-only user access,
+centralized frontend API/session handling, route-level code splitting, on-demand
+translations, optimized images, repository documentation, and CI checks.
+Commit: pending (these changes remain uncommitted as requested).

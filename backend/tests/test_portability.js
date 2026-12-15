@@ -1,16 +1,19 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const { testDatabaseUri } = require('./testDatabase');
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const Transaction = require('../src/models/Transaction');
-const Debtor = require('../src/models/Debtor');
-const DataExport = require('../src/models/DataExport');
-const PortabilityService = require('../src/services/PortabilityService');
+const {
+  collectUserData,
+  buildCsvExport,
+  buildJsonExport,
+  requestExport,
+  getUserExports,
+} = require('../src/services/PortabilityService');
 
 async function runTests() {
   console.log('Connecting to MongoDB...');
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/marketpulse');
+  await mongoose.connect(testDatabaseUri);
 
   const testEmail = 'export_test_trader@marketpulse.com';
 
@@ -42,7 +45,7 @@ async function runTests() {
 
   // 3. Test collectUserData
   console.log('\n--- Test 1: collectUserData ---');
-  const collected = await PortabilityService.collectUserData(user._id, user.email);
+  const collected = await collectUserData(user._id);
   console.log('User businessName:', collected.user.businessName);
   console.log('Transactions count:', collected.transactions.length);
   console.assert(collected.transactions.length > 0, 'Transactions should not be empty');
@@ -50,7 +53,7 @@ async function runTests() {
 
   // 4. Test CSV generation
   console.log('\n--- Test 2: buildCsvExport ---');
-  const csvContent = PortabilityService.buildCsvExport(collected);
+  const csvContent = buildCsvExport(collected);
   console.assert(csvContent.includes('Chijioke Super Stores'), 'CSV should contain business name');
   console.assert(csvContent.includes('[SECTION: TRANSACTIONS & TRADE HISTORY]'), 'CSV should contain transactions section');
   console.log('CSV Preview:\n' + csvContent.slice(0, 300) + '...');
@@ -58,7 +61,7 @@ async function runTests() {
 
   // 5. Test JSON generation
   console.log('\n--- Test 3: buildJsonExport ---');
-  const jsonContent = PortabilityService.buildJsonExport(collected);
+  const jsonContent = buildJsonExport(collected);
   const parsedJson = JSON.parse(jsonContent);
   console.assert(parsedJson.metadata.account_email === testEmail, 'JSON metadata should match email');
   console.assert(Array.isArray(parsedJson.transactions) && parsedJson.transactions.length > 0, 'JSON transactions should have entries');
@@ -67,7 +70,7 @@ async function runTests() {
   // 7. Test Security Check (PIN validation)
   console.log('\n--- Test 4: requestExport with wrong PIN ---');
   try {
-    await PortabilityService.requestExport(user._id, user.email, 'CSV', '9999');
+    await requestExport(user._id, 'CSV', '9999');
     console.error('FAIL: Expected invalid PIN error');
   } catch (err) {
     console.log('Correctly caught error:', err.message);
@@ -76,7 +79,7 @@ async function runTests() {
 
   // 8. Test requestExport with correct PIN
   console.log('\n--- Test 5: requestExport with correct PIN (1234) ---');
-  const exportResult = await PortabilityService.requestExport(user._id, user.email, 'CSV', '1234');
+  const exportResult = await requestExport(user._id, 'CSV', '1234');
   console.log('Export record created:', exportResult.exportRecord);
   console.assert(exportResult.exportRecord.id, 'Record should have id');
   console.assert(exportResult.exportRecord.sizeBytes > 0, 'Record should have byte size');
@@ -84,7 +87,7 @@ async function runTests() {
 
   // 9. Test getUserExports (history)
   console.log('\n--- Test 6: getUserExports ---');
-  const history = await PortabilityService.getUserExports(user._id, user.email);
+  const history = await getUserExports(user._id);
   console.log('History length:', history.length);
   console.assert(history.length > 0, 'User should have export history');
   console.log('Latest export in history:', history[0]);
@@ -97,7 +100,7 @@ async function runTests() {
     password: 'Password123!',
     businessName: 'Other Store',
   });
-  const otherHistory = await PortabilityService.getUserExports(otherUser._id, otherUser.email);
+  const otherHistory = await getUserExports(otherUser._id);
   console.assert(otherHistory.length === 0, 'Other user should have 0 exports');
   console.log('PASS: User data isolation verified');
 

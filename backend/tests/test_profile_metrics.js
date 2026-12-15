@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const { testDatabaseUri } = require('./testDatabase');
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const Transaction = require('../src/models/Transaction');
@@ -8,7 +7,7 @@ const { signup, getProfileMetrics } = require('../src/services/WelcomeAuthServic
 
 async function runProfileMetricsTests() {
   console.log('Connecting to MongoDB...');
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/marketpulse');
+  await mongoose.connect(testDatabaseUri);
 
   const testEmail = 'metrics_tester_' + Date.now() + '@marketpulse.com';
   const testPassword = 'SecurePassword123!';

@@ -30,4 +30,4 @@ function normalizeWhatsAppNumber(raw, defaultCountryCode = DEFAULT_COUNTRY_CODE)
   return digits.length >= 11 && digits.length <= 15 ? digits : null;
 }
 
-module.exports = { normalizeWhatsAppNumber, DEFAULT_COUNTRY_CODE };
+module.exports = { normalizeWhatsAppNumber };

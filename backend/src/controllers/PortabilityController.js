@@ -1,4 +1,9 @@
-const PortabilityService = require('../services/PortabilityService');
+const logger = require('../utils/logger.js');
+const {
+  requestExport: createExport,
+  getUserExports,
+  getExportForDownload,
+} = require('../services/PortabilityService');
 const WelcomeUser = require('../models/WelcomeUser');
 
 /**
@@ -6,16 +11,7 @@ const WelcomeUser = require('../models/WelcomeUser');
  */
 const checkPinRequirement = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const email = req.query?.email || req.body?.email;
-
-    let user = null;
-    if (userId) {
-      user = await WelcomeUser.findById(userId);
-    }
-    if (!user && email) {
-      user = await WelcomeUser.findOne({ email: String(email).trim().toLowerCase() });
-    }
+    const user = await WelcomeUser.findById(req.user.id);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -25,7 +21,7 @@ const checkPinRequirement = async (req, res) => {
       hasPin: !!user.tradePin,
     });
   } catch (error) {
-    console.error('Check Pin Requirement Error:', error);
+    logger.error('Check Pin Requirement Error:', error);
     return res.status(500).json({ message: error.message || 'Internal server error' });
   }
 };
@@ -35,11 +31,9 @@ const checkPinRequirement = async (req, res) => {
  */
 const requestExport = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const email = req.body?.email || req.query?.email;
     const { format = 'CSV', pin } = req.body;
 
-    const result = await PortabilityService.requestExport(userId, email, format, pin);
+    const result = await createExport(req.user.id, format, pin);
 
     return res.status(200).json({
       success: true,
@@ -50,7 +44,7 @@ const requestExport = async (req, res) => {
       mimeType: result.mimeType,
     });
   } catch (error) {
-    console.error('Request Export Error:', error);
+    logger.error('Request Export Error:', error);
     const statusCode = error.status || 500;
     return res.status(statusCode).json({
       success: false,
@@ -65,17 +59,14 @@ const requestExport = async (req, res) => {
  */
 const getHistory = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const email = req.query?.email || req.body?.email;
-
-    const exportsList = await PortabilityService.getUserExports(userId, email);
+    const exportsList = await getUserExports(req.user.id);
 
     return res.status(200).json({
       success: true,
       exports: exportsList,
     });
   } catch (error) {
-    console.error('Get Export History Error:', error);
+    logger.error('Get Export History Error:', error);
     return res.status(500).json({
       success: false,
       message: error.message || 'Failed to fetch export history',
@@ -89,11 +80,9 @@ const getHistory = async (req, res) => {
  */
 const downloadExport = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const email = req.query?.email;
     const { id } = req.params;
 
-    const exportRecord = await PortabilityService.getExportForDownload(userId, email, id);
+    const exportRecord = await getExportForDownload(req.user.id, id);
 
     const isJson = exportRecord.format === 'JSON';
     const contentType = isJson ? 'application/json' : 'text/csv';
@@ -102,7 +91,7 @@ const downloadExport = async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="${exportRecord.fileName}"`);
     return res.status(200).send(exportRecord.downloadData);
   } catch (error) {
-    console.error('Download Export Error:', error);
+    logger.error('Download Export Error:', error);
     const statusCode = error.status || 500;
     return res.status(statusCode).json({
       success: false,

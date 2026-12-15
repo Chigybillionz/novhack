@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const { testDatabaseUri } = require('./testDatabase');
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const Debtor = require('../src/models/Debtor');
@@ -27,11 +26,12 @@ function createMockRes() {
 
 async function runCreditResolutionTests() {
   console.log('Connecting to MongoDB...');
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/marketpulse');
+  await mongoose.connect(testDatabaseUri);
 
   const testEmail = 'merchant_res_' + Date.now() + '@marketpulse.com';
   let merchant;
   let debtor;
+  let attacker;
 
   try {
     // 1. Setup test merchant
@@ -47,6 +47,7 @@ async function runCreditResolutionTests() {
     // 2. Create active debtor with ₦50,000 debt
     console.log('\n--- Test 2: Create active debtor with ₦50,000 credit ---');
     debtor = await Debtor.create({
+      merchantUser: merchant._id,
       merchantEmail: testEmail.toLowerCase(),
       customerName: 'Chidinma',
       phoneNumber: '08011223344',
@@ -68,9 +69,9 @@ async function runCreditResolutionTests() {
     // 3. Partial payment test: pay ₦20,000
     console.log('\n--- Test 3: Partial payment (₦20,000 of ₦50,000) ---');
     const req1 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         amount: 20000,
         description: 'Chidinma Part Payment'
       }
@@ -101,9 +102,9 @@ async function runCreditResolutionTests() {
     // 5. Full remaining settlement: pay ₦30,000
     console.log('\n--- Test 5: Full remaining payment (₦30,000) ---');
     const req2 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         amount: 30000,
         description: 'Final Settlement'
       }
@@ -137,24 +138,28 @@ async function runCreditResolutionTests() {
 
     // 8. Security test: unauthorized merchant rejection
     console.log('\n--- Test 8: Security - unauthorized merchant rejected ---');
+    attacker = await WelcomeUser.create({
+      email: `attacker_${Date.now()}@marketpulse.com`,
+      password: 'HashedPasswordTest123!',
+    });
     const unauthorizedReq = {
+      user: { id: attacker._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: 'attacker@evil.com',
         amount: 1000
       }
     };
     const unauthorizedRes = createMockRes();
     await resolveCredit(unauthorizedReq, unauthorizedRes);
-    console.assert(unauthorizedRes.statusCode === 403, `Expected 403, got ${unauthorizedRes.statusCode}`);
-    console.log('PASS: Unauthorized merchant rejected with 403');
+    console.assert(unauthorizedRes.statusCode === 404, `Expected 404, got ${unauthorizedRes.statusCode}`);
+    console.log('PASS: Unauthorized merchant receives not found');
 
     // 9. Rejection of already resolved debtor
     console.log('\n--- Test 9: Reject resolution of already resolved credit ---');
     const repeatReq = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         amount: 5000
       }
     };
@@ -165,7 +170,7 @@ async function runCreditResolutionTests() {
 
     // 10. Query getDebtors returns resolved records
     console.log('\n--- Test 10: getDebtors returns resolved records ---');
-    const getReq = { query: { email: testEmail } };
+    const getReq = { user: { id: merchant._id.toString() }, query: { email: 'attacker@evil.com' } };
     const getRes = createMockRes();
     await getDebtors(getReq, getRes);
     console.assert(getRes.statusCode === 200, `Expected 200, got ${getRes.statusCode}`);
@@ -177,8 +182,8 @@ async function runCreditResolutionTests() {
     // 11. addCreditTransaction creates Expense transaction
     console.log('\n--- Test 11: addCreditTransaction creates Expense outflow transaction ---');
     const addCreditReq = {
+      user: { id: merchant._id.toString() },
       body: {
-        email: testEmail,
         customerName: 'Emeka',
         phoneNumber: '08099887766',
         amount: 15000,
@@ -209,6 +214,9 @@ async function runCreditResolutionTests() {
       await Transaction.deleteMany({ user: merchant._id });
       await Notification.deleteMany({ user: merchant._id });
       await WelcomeUser.findByIdAndDelete(merchant._id);
+    }
+    if (attacker) {
+      await WelcomeUser.findByIdAndDelete(attacker._id);
     }
     if (debtor) {
       await Debtor.findByIdAndDelete(debtor._id);

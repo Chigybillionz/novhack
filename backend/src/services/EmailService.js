@@ -1,3 +1,4 @@
+const logger = require('../utils/logger.js');
 const nodemailer = require('nodemailer');
 
 let transporter;
@@ -59,8 +60,8 @@ function getTransporter() {
 
   try {
     transporter = nodemailer.createTransport(options);
-  } catch (err) {
-    console.error('[Stockpile EmailService] Failed to initialize mail transporter:', err.message);
+  } catch {
+    logger.error('[Stockpile EmailService] Failed to initialize mail transporter.');
     transporter = null;
   }
 
@@ -71,7 +72,7 @@ const sendResetCodeEmail = async (toEmail, code) => {
   const transport = getTransporter();
 
   if (!transport) {
-    console.warn(`[Stockpile EmailService] SMTP not configured. Simulated Trade PIN reset code for ${toEmail}: [ ${code} ]`);
+    logger.warn('[Stockpile EmailService] SMTP not configured; email delivery is simulated.');
     return { delivered: false, simulated: true, code };
   }
 
@@ -94,11 +95,10 @@ const sendResetCodeEmail = async (toEmail, code) => {
       `,
     });
 
-    console.log('[Stockpile EmailService] Trade PIN email sent: %s', info.messageId);
+    logger.info('[Stockpile EmailService] Trade PIN email sent: %s', info.messageId);
     return { delivered: true, messageId: info.messageId, code };
   } catch (error) {
-    console.error('[Stockpile EmailService] Error sending email via SMTP:', error.message);
-    console.warn(`[Stockpile EmailService] Fallback reset code for ${toEmail}: [ ${code} ]`);
+    logger.error('[Stockpile EmailService] Error sending email via SMTP.');
     return { delivered: false, simulated: true, code, error: error.message };
   }
 };
@@ -107,7 +107,7 @@ const sendPasswordResetCodeEmail = async (toEmail, code) => {
   const transport = getTransporter();
 
   if (!transport) {
-    console.warn(`[Stockpile EmailService] SMTP not configured. Simulated password reset code for ${toEmail}: [ ${code} ]`);
+    logger.warn('[Stockpile EmailService] SMTP not configured; email delivery is simulated.');
     return { delivered: false, simulated: true, code };
   }
 
@@ -130,11 +130,10 @@ const sendPasswordResetCodeEmail = async (toEmail, code) => {
       `,
     });
 
-    console.log('[Stockpile EmailService] Password reset email sent: %s', info.messageId);
+    logger.info('[Stockpile EmailService] Password reset email sent: %s', info.messageId);
     return { delivered: true, messageId: info.messageId, code };
   } catch (error) {
-    console.error('[Stockpile EmailService] Error sending password reset email via SMTP:', error.message);
-    console.warn(`[Stockpile EmailService] Fallback password reset code for ${toEmail}: [ ${code} ]`);
+    logger.error('[Stockpile EmailService] Error sending password reset email via SMTP.');
     return { delivered: false, simulated: true, code, error: error.message };
   }
 };

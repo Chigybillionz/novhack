@@ -1,3 +1,4 @@
+const logger = require('../utils/logger.js');
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { calculateFinancials } = require("../utils/financialEngine");
 const {
@@ -286,7 +287,7 @@ async function generateGeminiTtsAudio(script, appLanguage = null) {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      console.error("Gemini TTS request failed:", response.status, errText.slice(0, 300));
+      logger.error("Gemini TTS request failed:", response.status, errText.slice(0, 300));
       return null;
     }
 
@@ -294,7 +295,7 @@ async function generateGeminiTtsAudio(script, appLanguage = null) {
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const inline = parts.map((p) => p.inlineData).find(Boolean);
     if (!inline?.data) {
-      console.error("Gemini TTS response contained no audio data");
+      logger.error("Gemini TTS response contained no audio data");
       return null;
     }
 
@@ -303,7 +304,7 @@ async function generateGeminiTtsAudio(script, appLanguage = null) {
     const wav = pcmToWav(pcm, 24000, 1);
     return { audioBase64: wav.toString("base64"), mimeType: "audio/wav" };
   } catch (error) {
-    console.error("Gemini TTS error:", error.message);
+    logger.error("Gemini TTS error:", error.message);
     return null;
   }
 }
@@ -325,7 +326,7 @@ async function generateTtsAudio(script, appLanguage = null) {
       const audio = await elevenTextToSpeech(script, elevenCode);
       if (audio?.audioBase64) return audio;
     } catch (error) {
-      console.error(
+      logger.error(
         "ElevenLabs TTS failed, falling back to Gemini TTS:",
         error.message
       );
@@ -364,7 +365,7 @@ async function getSummary(userId, transactions, businessName, period = "weekly")
   try {
     script = await generateScript(stats);
   } catch (error) {
-    console.error(`${safePeriod} summary script generation failed, using fallback:`, error.message);
+    logger.error(`${safePeriod} summary script generation failed, using fallback:`, error.message);
     script = buildFallbackScript(stats);
   }
 
@@ -392,16 +393,7 @@ async function getSummary(userId, transactions, businessName, period = "weekly")
   return { ...payload, stats, cached: false };
 }
 
-/** Backward-compatible alias: weekly summary. */
-async function getWeeklySummary(userId, transactions, businessName) {
-  return getSummary(userId, transactions, businessName, "weekly");
-}
-
 module.exports = {
   getSummary,
-  getWeeklySummary,
-  computeWeeklyStats,
-  getWeekKey,
-  pcmToWav,
   generateTtsAudio,
 };

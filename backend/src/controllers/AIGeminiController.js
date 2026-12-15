@@ -1,3 +1,4 @@
+const logger = require('../utils/logger.js');
 const crypto = require("crypto");
 const dns = require('dns');
 dns.setDefaultResultOrder('ipv4first');
@@ -38,7 +39,7 @@ const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS || "15000", 10);
 
 if (!elevenConfigured()) {
-  console.warn(
+  logger.warn(
     "[ai] ELEVENLABS_API_KEY is not set — voice analysis will upload raw audio to Gemini instead of a transcript (slower and quota-heavy)."
   );
 }
@@ -216,7 +217,6 @@ async function generateWithQuotaHandling(promptParts) {
   for (let i = 0; i < models.length; i += 1) {
     try {
       const model = makeModel(models[i]);
-      // eslint-disable-next-line no-await-in-loop
       const response = await model.generateContent(promptParts);
       return response;
     } catch (error) {
@@ -228,7 +228,6 @@ async function generateWithQuotaHandling(promptParts) {
         // If we have another model to try, switch silently and keep going.
         if (i < models.length - 1) {
           startCooldown(Math.min(retryAfterSec, 15) * 1000);
-          // eslint-disable-next-line no-await-in-loop
           continue;
         }
 
@@ -244,13 +243,13 @@ async function generateWithQuotaHandling(promptParts) {
       const isTransientNetwork = !status || error.message?.includes("fetch failed") || error.message?.includes("ECONNRESET") || error.message?.includes("ETIMEDOUT") || error.message?.includes("socket");
 
       if (isTransientNetwork || status === 503 || status === 500) {
-        console.warn(`Network/transient error on model ${models[i]} (${error.message}). Retrying...`);
+        logger.warn(`Network/transient error on model ${models[i]} (${error.message}). Retrying...`);
         await new Promise((r) => setTimeout(r, 1000));
         try {
           const retryModel = makeModel(models[i]);
           return await retryModel.generateContent(promptParts);
         } catch (retryErr) {
-          console.warn(`Retry on model ${models[i]} failed: ${retryErr.message}`);
+          logger.warn(`Retry on model ${models[i]} failed: ${retryErr.message}`);
           if (i < models.length - 1) continue;
         }
         if (i < models.length - 1) continue;
@@ -264,15 +263,57 @@ async function generateWithQuotaHandling(promptParts) {
   throw quotaError(500, "AI request failed unexpectedly.", 0);
 }
 
+const transcribeVoice = async (req, res) => {
+  const { audioBase64, mimeType = "audio/webm" } = req.body || {};
+
+  if (!audioBase64) {
+    return res.status(400).json({ error: "Missing audioBase64" });
+  }
+
+  if (!elevenConfigured()) {
+    return res.status(503).json({
+      error: {
+        code: "TRANSCRIPTION_UNAVAILABLE",
+        message: "Speech transcription is not configured.",
+      },
+    });
+  }
+
+  try {
+    const result = await elevenTranscribe(audioBase64, mimeType);
+    return res.status(200).json({
+      transcript: String(result.text || "").trim(),
+      sttProvider: "elevenlabs",
+    });
+  } catch (error) {
+    logger.warn("ElevenLabs transcription failed:", error.message);
+    return res.status(502).json({
+      error: {
+        code: "TRANSCRIPTION_FAILED",
+        message: "Speech transcription failed. Please try again.",
+      },
+    });
+  }
+};
+
 const transcribeAndAnalyze = async (req, res) => {
   try {
-    const { audioBase64, mimeType = "audio/webm" } = req.body;
+    const {
+      audioBase64,
+      transcript: submittedTranscript,
+      mimeType = "audio/webm",
+    } = req.body;
+    const suppliedTranscript =
+      typeof submittedTranscript === "string" ? submittedTranscript.trim() : "";
 
-    if (!audioBase64) {
+    if (!audioBase64 && !suppliedTranscript) {
       return res.status(400).json({ error: "Missing audioBase64" });
     }
 
-    const payloadHash = hashPayload(audioBase64, mimeType);
+    const payloadHash = hashPayload(
+      suppliedTranscript ? `transcript:${suppliedTranscript}` : audioBase64,
+      mimeType
+    );
     const now = Date.now();
 
     // 1) Cache hit: identical audio analyzed recently → serve instantly, no quota spent.
@@ -290,18 +331,16 @@ const transcribeAndAnalyze = async (req, res) => {
       return res.status(200).json({ ...data, cached: false });
     }
 
-    const prompt = buildAnalysisPrompt();
-
     const analysisPromise = (async () => {
       // Speech-to-Text: ElevenLabs Scribe is primary; if it is missing or
       // fails, fall through to Gemini's multimodal audio understanding.
-      let sttTranscript = null;
-      if (elevenConfigured()) {
+      let sttTranscript = suppliedTranscript || null;
+      if (!sttTranscript && audioBase64 && elevenConfigured()) {
         try {
           const stt = await elevenTranscribe(audioBase64, mimeType);
           sttTranscript = stt.text;
         } catch (sttError) {
-          console.warn(
+          logger.warn(
             "ElevenLabs STT failed, falling back to Gemini audio:",
             sttError.message
           );
@@ -310,9 +349,11 @@ const transcribeAndAnalyze = async (req, res) => {
 
       // If Scribe could not hear the clip, let Gemini inspect the raw audio too.
       if (sttTranscript !== null && !sttTranscript) {
-        console.warn("ElevenLabs returned an empty transcript; falling back to Gemini audio.");
+        logger.warn("ElevenLabs returned an empty transcript; falling back to Gemini audio.");
         sttTranscript = null;
       }
+
+      const prompt = buildAnalysisPrompt(sttTranscript);
 
       if (!process.env.GEMINI_API_KEY) {
         return {
@@ -341,7 +382,7 @@ const transcribeAndAnalyze = async (req, res) => {
       } catch (error) {
         if (sttTranscript === null) throw error;
 
-        console.warn(
+        logger.warn(
           "Gemini transaction analysis failed after ElevenLabs transcription:",
           error.message
         );
@@ -384,7 +425,7 @@ const transcribeAndAnalyze = async (req, res) => {
 
       // Normalize data fields
       const result = {
-        transcript: (parsed.transcript || sttTranscript || "").trim(),
+        transcript: (sttTranscript || parsed.transcript || "").trim(),
         type: parsed.type || "Income",
         amount: typeof parsed.amount === "number" ? parsed.amount : (parseInt(parsed.amount, 10) || 0),
         description: parsed.description || "Voice trade entry",
@@ -439,7 +480,7 @@ const transcribeAndAnalyze = async (req, res) => {
     const statusCode = error.statusCode || 500;
     const retryAfter = error.retryAfterSec || null;
 
-    console.error("Error in AI Controller:", {
+    logger.error("Error in AI Controller:", {
       status: statusCode,
       message: error.message,
       retryAfterSec: retryAfter || undefined,
@@ -490,7 +531,7 @@ const getSummaryAudio = async (req, res) => {
     const summary = await getSummary(req.user.id, transactions, businessName, period);
     return res.status(200).json(summary);
   } catch (error) {
-    console.error("Error in summary controller:", error);
+    logger.error("Error in summary controller:", error);
     return res.status(500).json({ error: error.message || "Failed to build summary" });
   }
 };
@@ -504,7 +545,7 @@ const getCoachSnapshot = async (req, res) => {
     const snapshot = await buildMerchantSnapshot(req.user.id);
     return res.status(200).json({ snapshot });
   } catch (error) {
-    console.error("Error in getCoachSnapshot:", error);
+    logger.error("Error in getCoachSnapshot:", error);
     return res.status(500).json({ error: error.message || "Failed to load ledger snapshot" });
   }
 };
@@ -537,9 +578,9 @@ const askBusinessCoach = async (req, res) => {
         scribeLanguageCode = stt.languageCode || null;
         const resolved = resolveAskLanguage({ text: stt.text, scribeLanguageCode });
         spokenLanguage = resolved ? resolved.language : null;
-        console.log(`[coach] STT elevenlabs=${Date.now() - sttStartedAt}ms scribeLang=${scribeLanguageCode} askLang=${spokenLanguage || "undetected"}`);
+        logger.info(`[coach] STT elevenlabs=${Date.now() - sttStartedAt}ms scribeLang=${scribeLanguageCode} askLang=${spokenLanguage || "undetected"}`);
       } catch (sttError) {
-        console.warn(
+        logger.warn(
           "ElevenLabs STT for coach failed, falling back to Gemini audio:",
           sttError.message
         );
@@ -558,12 +599,13 @@ const askBusinessCoach = async (req, res) => {
     return res.status(200).json(result);
   } catch (error) {
     const statusCode = error.statusCode || 500;
-    console.error("Error in askBusinessCoach:", error);
+    logger.error("Error in askBusinessCoach:", error);
     return res.status(statusCode).json({ error: error.message || "Failed to ask AI Business Coach" });
   }
 };
 
 module.exports = {
+  transcribeVoice,
   transcribeAndAnalyze,
   getSummaryAudio,
   getCoachSnapshot,

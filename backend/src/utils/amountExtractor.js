@@ -243,7 +243,4 @@ function extractAmountFromTranscript(text) {
   return null;
 }
 
-module.exports = {
-  extractAmountFromTranscript,
-  wordsToNumber
-};
+module.exports = { extractAmountFromTranscript };

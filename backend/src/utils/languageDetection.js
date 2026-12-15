@@ -9,8 +9,6 @@
 //   English is therefore used only when the merchant asked in English
 //   (or no ask-language could be detected at all).
 
-const APP_LANGUAGES = ["English", "Pidgin", "Efik", "Yoruba", "Igbo", "Hausa"];
-
 // ISO 639-1 / 639-3 codes Scribe may return -> app language.
 // Scribe returns ISO 639-1 or ISO 639-3 depending on the language.
 const SCRIBE_CODE_MAP = {
@@ -194,26 +192,8 @@ function elevenLabsLanguageCode(appLanguage) {
   return code && ELEVENLABS_FLASH_CODES.has(code) ? code : null;
 }
 
-/** BCP-47 tag for the browser speechSynthesis fallback in the frontend. */
-const BCP47_BY_APP_LANGUAGE = {
-  English: "en-NG",
-  Pidgin: "en-NG",
-  Efik: "en-NG",
-  Yoruba: "yo-NG",
-  Igbo: "ig-NG",
-  Hausa: "ha-NG",
-};
-
-function speechSynthesisLang(appLanguage) {
-  return BCP47_BY_APP_LANGUAGE[normalizeAppLanguage(appLanguage) || ""] || "en-NG";
-}
-
 module.exports = {
-  APP_LANGUAGES,
   normalizeAppLanguage,
-  appLanguageFromScribeCode,
-  detectLanguageFromText,
   resolveAskLanguage,
   elevenLabsLanguageCode,
-  speechSynthesisLang,
 };

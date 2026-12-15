@@ -1,51 +1,48 @@
-import { useState, useEffect } from "react";
+import * as session from "@/services/session.js";
+import { lazy, Suspense, useState, useEffect } from "react";
 import {
   getTransactions,
+  getFinancialSummary,
   deleteTransaction,
   deleteRecentCashSales,
-} from "./services/transactionService";
-import { getUserProfile } from "./services/authService";
-import {
-  calculateFinancials,
-  classifyTransaction,
-  filterTodayTransactions,
-} from "./services/financialEngine";
+} from "@/features/ledger/service";
+import { getUserProfile } from "@/features/auth/service";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
-import TransactionWindowNotice from "./components/transactions/TransactionWindowNotice";
-import LandingPage from "./components/landing_page/LandingPage";
-import FeaturesPage from "./components/landing_page/FeaturesPage";
-import HowItWorksPage from "./components/landing_page/HowItWorksPage";
-import PricingPage from "./components/landing_page/PricingPage";
-import Login from "./components/Login";
-import Signup from "./components/Signup";
-import Homepage from "./components/home/homepage";
-import Listeng from "./components/pulse/listeng";
-import PulseTradePin from "./components/pulse/trade_pin";
-import ForgotPin from "./components/pulse/forgot_pin";
-import ForgotPassword from "./components/ForgotPassword";
-import Analysing from "./components/pulse/analysing";
-import History from "./components/history";
-import Credit from "./components/credit";
-import SavingsPlan from "./components/savings/SavingsPlan";
-import WeeklyPulse from "./components/pulse/weekly_pulse";
-import VoiceCoach from "./components/coach/VoiceCoach";
-import Profile from "./components/profile";
-import StoreProfile from "./components/StoreProfile";
-import Email from "./components/Email";
-import MarketCategory from "./components/market_category";
-import LanguageSetting from "./components/language_setting";
-import ContactSupport from "./components/ContactSupport";
-import Faqs from "./components/Faqs";
-import DebtorProfile from "./components/DebtorProfile";
-import Logout from "./components/Logout";
-import PrivacyPolicy from "./components/PrivacyPolicy";
-import TermsOfService from "./components/TermsOfService";
-import DeleteData from "./components/DeleteData";
-import DataPortability from "./components/DataPortability";
-import Ledger from "./components/ledger";
-import AIConfirmation from "./components/ai_confirmation";
-import AppShell from "./components/layout/AppShell";
-import { LanguageProvider } from "./i18n/LanguageContext";
+const TransactionWindowNotice = lazy(() => import("./features/ledger/components/transactions/TransactionWindowNotice"));
+const LandingPage = lazy(() => import("./features/landing/components/LandingPage"));
+const FeaturesPage = lazy(() => import("./features/landing/components/FeaturesPage"));
+const HowItWorksPage = lazy(() => import("./features/landing/components/HowItWorksPage"));
+const PricingPage = lazy(() => import("./features/landing/components/PricingPage"));
+const Login = lazy(() => import("./features/auth/components/Login"));
+const Signup = lazy(() => import("./features/auth/components/Signup"));
+const Homepage = lazy(() => import("./features/ledger/components/HomePage"));
+const Listeng = lazy(() => import("./features/pulse/components/Listening"));
+const PulseTradePin = lazy(() => import("./features/pulse/components/TradePin"));
+const ForgotPin = lazy(() => import("./features/auth/components/ForgotPin"));
+const ForgotPassword = lazy(() => import("./features/auth/components/ForgotPassword"));
+const Analysing = lazy(() => import("./features/pulse/components/Analysing"));
+const History = lazy(() => import("./features/ledger/components/History"));
+const Credit = lazy(() => import("./features/credit/components/Credit"));
+const SavingsPlan = lazy(() => import("./features/savings/components/SavingsPlan"));
+const WeeklyPulse = lazy(() => import("./features/pulse/components/WeeklyPulse"));
+const VoiceCoach = lazy(() => import("./features/coach/components/VoiceCoach"));
+const Profile = lazy(() => import("./features/profile/components/Profile"));
+const StoreProfile = lazy(() => import("./features/profile/components/StoreProfile"));
+const Email = lazy(() => import("./features/profile/components/Email"));
+const MarketCategory = lazy(() => import("./features/profile/components/MarketCategory"));
+const LanguageSetting = lazy(() => import("./features/profile/components/LanguageSetting"));
+const ContactSupport = lazy(() => import("./components/ui/ContactSupport"));
+const Faqs = lazy(() => import("./components/ui/Faqs"));
+const DebtorProfile = lazy(() => import("./features/credit/components/DebtorProfile"));
+const Logout = lazy(() => import("./features/auth/components/Logout"));
+const PrivacyPolicy = lazy(() => import("./components/ui/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./components/ui/TermsOfService"));
+const DeleteData = lazy(() => import("./features/profile/components/DeleteData"));
+const DataPortability = lazy(() => import("./features/profile/components/DataPortability"));
+const Ledger = lazy(() => import("./features/ledger/components/Ledger"));
+const AIConfirmation = lazy(() => import("./features/ledger/components/AiConfirmation"));
+const AppShell = lazy(() => import("./components/ui/layout/AppShell"));
+import { LanguageProvider } from "./i18n/LanguageProvider.jsx";
 import "./App.css";
 
 // Single source of truth: page id (used everywhere as onNavigate("id")) -> URL path.
@@ -88,7 +85,7 @@ const PATHS = {
 // Defined at module scope so its identity is stable across App renders;
 // recreating it inside App remounted the matched route on every state change.
 function RequireAuth({ children, from }) {
-  const token = localStorage.getItem("token");
+  const token = session.read("token");
   if (!token) {
     return <Navigate to="/login" state={{ from }} replace />;
   }
@@ -97,7 +94,7 @@ function RequireAuth({ children, from }) {
 
 // Redirect authenticated users away from public auth routes (/login, /signup) to /home
 function PublicOnlyRoute({ children }) {
-  const token = localStorage.getItem("token");
+  const token = session.read("token");
   if (token) {
     return <Navigate to="/home" replace />;
   }
@@ -106,7 +103,7 @@ function PublicOnlyRoute({ children }) {
 
 // Root route handler: if already logged in, redirect directly to /home unless ?landing=true is explicitly requested
 function RootLandingRoute({ search, onNavigate }) {
-  const token = localStorage.getItem("token");
+  const token = session.read("token");
   const searchParams = new URLSearchParams(search);
   const forceLanding = searchParams.get("landing") === "true";
 
@@ -121,11 +118,11 @@ function App() {
   const location = useLocation();
 
   // User Onboarding Details
-  const [businessName, setBusinessName] = useState(() => localStorage.getItem('businessName') || "");
-  const [email, setEmail] = useState(() => localStorage.getItem('email') || "");
-  const [profilePicture, setProfilePicture] = useState(() => localStorage.getItem('profilePicture') || "");
-  const [locationStr, setLocationStr] = useState(() => localStorage.getItem('location') || "");
-  const [businessType, setBusinessType] = useState(() => localStorage.getItem('businessType') || "Retail");
+  const [businessName, setBusinessName] = useState(() => session.read('businessName') || "");
+  const [email, setEmail] = useState(() => session.read('email') || "");
+  const [profilePicture, setProfilePicture] = useState(() => session.read('profilePicture') || "");
+  const [locationStr, setLocationStr] = useState(() => session.read('location') || "");
+  const [businessType, setBusinessType] = useState(() => session.read('businessType') || "Retail");
   const [, setIsNewUser] = useState(true);
 
   // Financial States
@@ -133,6 +130,7 @@ function App() {
   const [moneyIn, setMoneyIn] = useState(0);
   const [moneyOut, setMoneyOut] = useState(0);
   const [transactionsList, setTransactionsList] = useState([]);
+  const [todayFinancialSummary, setTodayFinancialSummary] = useState(null);
   const [transactionsRefreshKey, setTransactionsRefreshKey] = useState(0);
   const [savedTransactionEntry, setSavedTransactionEntry] = useState(null);
   const [isErasingSavedTransaction, setIsErasingSavedTransaction] = useState(false);
@@ -148,7 +146,7 @@ function App() {
   // Listen for location changes dispatched across components or storage
   useEffect(() => {
     const handleLocationUpdate = (e) => {
-      const newLoc = e.detail !== undefined ? e.detail : localStorage.getItem('location');
+      const newLoc = e.detail !== undefined ? e.detail : session.read('location');
       setLocationStr(newLoc || "");
     };
     window.addEventListener('storeLocationChanged', handleLocationUpdate);
@@ -163,42 +161,39 @@ function App() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = session.read('token');
         if (!token) return; // Wait until logged in
 
-        const email = localStorage.getItem('email');
-        if (email) {
-          try {
-            const profileRes = await getUserProfile(email);
-            if (profileRes && profileRes.user) {
-              const u = profileRes.user;
-              localStorage.setItem('businessName', u.businessName || "");
-              localStorage.setItem('email', u.email || "");
-              localStorage.setItem('profilePicture', u.profilePicture || "");
-              localStorage.setItem('location', u.location || "");
-              localStorage.setItem('businessType', u.businessType || "Retail");
-              localStorage.setItem('category', u.category || "Dry Goods");
-              localStorage.setItem('hasPin', u.hasPin ? 'true' : 'false');
-              if (u.language) {
-                localStorage.setItem('appLanguage', u.language);
-                window.dispatchEvent(new CustomEvent('appLanguageChanged', { detail: u.language }));
-              }
-              setBusinessName(u.businessName || "");
-              setEmail(u.email || "");
-              setProfilePicture(u.profilePicture || "");
-              setLocationStr(u.location || "");
-              setBusinessType(u.businessType || "Retail");
+        try {
+          const profileRes = await getUserProfile();
+          if (profileRes && profileRes.user) {
+            const u = profileRes.user;
+            session.write('businessName', u.businessName || "");
+            session.write('email', u.email || "");
+            session.write('profilePicture', u.profilePicture || "");
+            session.write('location', u.location || "");
+            session.write('businessType', u.businessType || "Retail");
+            session.write('category', u.category || "Dry Goods");
+            session.write('hasPin', u.hasPin ? 'true' : 'false');
+            if (u.language) {
+              session.write('appLanguage', u.language);
+              window.dispatchEvent(new CustomEvent('appLanguageChanged', { detail: u.language }));
             }
-          } catch (profileError) {
-            console.error("Failed to load profile:", profileError);
+            setBusinessName(u.businessName || "");
+            setEmail(u.email || "");
+            setProfilePicture(u.profilePicture || "");
+            setLocationStr(u.location || "");
+            setBusinessType(u.businessType || "Retail");
           }
+        } catch (profileError) {
+          console.error("Failed to load profile:", profileError);
         }
 
-        const data = await getTransactions();
-        
-        let calcBalance = 0;
-        let calcMoneyIn = 0;
-        let calcMoneyOut = 0;
+        const [data, allFinancials, todayFinancials] = await Promise.all([
+          getTransactions(),
+          getFinancialSummary('all'),
+          getFinancialSummary('today'),
+        ]);
         
         const formattedTxs = data.map(tx => {
           const isIncome = tx.type === 'Income';
@@ -209,18 +204,6 @@ function App() {
           );
           const amountNum = Number(tx.amount);
           
-          if (isCreditRecovery) {
-            // Debt Recovery: directly offsets Money Out, restores Balance, does NOT inflate Money In
-            calcMoneyOut = Math.max(0, calcMoneyOut - amountNum);
-            calcBalance += amountNum;
-          } else if (isIncome) {
-            calcMoneyIn += amountNum;
-            calcBalance += amountNum;
-          } else {
-            calcMoneyOut += amountNum;
-            calcBalance -= amountNum;
-          }
-
           let badgeType = isIncome ? "credit" : "debit";
           let icon = isIncome ? "bag" : "bolt";
           let iconBg = isIncome ? "bg-green-100" : "bg-red-100";
@@ -248,24 +231,21 @@ function App() {
             iconColor: iconColor,
             rawDate: new Date(tx.date),
             createdAt: tx.createdAt,
-            financialClass: classifyTransaction(tx),
+            financialClass: tx.financialClass,
             relatedCreditId: tx.relatedCreditId,
           };
         });
 
         setTransactionsList(formattedTxs);
-        setBalance(calcBalance);
-        setMoneyIn(calcMoneyIn);
-        setMoneyOut(calcMoneyOut);
-
-        // Calculate audited financial engine metrics for today
-        const todayTxs = filterTodayTransactions(data);
-        const audited = calculateFinancials(todayTxs, { previousCashBalance: 0 });
-        setNetProfit(audited.netProfit);
-        setSalesRevenue(audited.salesRevenue);
-        setTotalCogs(audited.totalCogs);
-        setOperatingExpenses(audited.operatingExpenses);
-        setNetCashFlow(audited.netCashFlow);
+        setBalance(allFinancials.availableCash);
+        setMoneyIn(allFinancials.totalCashInflow);
+        setMoneyOut(allFinancials.totalCashOutflow);
+        setTodayFinancialSummary(todayFinancials);
+        setNetProfit(todayFinancials.netProfit);
+        setSalesRevenue(todayFinancials.salesRevenue);
+        setTotalCogs(todayFinancials.totalCogs);
+        setOperatingExpenses(todayFinancials.operatingExpenses);
+        setNetCashFlow(todayFinancials.netCashFlow);
       } catch (error) {
         console.error("Failed to load transactions:", error);
       }
@@ -320,13 +300,13 @@ function App() {
     let inactivityTimer;
 
     const handleLogout = () => {
-      localStorage.removeItem("token");
-      localStorage.removeItem("businessName");
-      localStorage.removeItem("email");
-      localStorage.removeItem("hasPin");
-      localStorage.removeItem("profilePicture");
-      localStorage.removeItem("location");
-      localStorage.removeItem("businessType");
+      session.remove("token");
+      session.remove("businessName");
+      session.remove("email");
+      session.remove("hasPin");
+      session.remove("profilePicture");
+      session.remove("location");
+      session.remove("businessType");
       // Redirect to login if they time out
       window.location.href = "/login";
     };
@@ -334,7 +314,7 @@ function App() {
     const resetTimer = () => {
       clearTimeout(inactivityTimer);
       // Only set the auto-logout timer if a user is logged in
-      if (localStorage.getItem("token")) {
+      if (session.read("token")) {
         inactivityTimer = setTimeout(handleLogout, 5 * 60 * 1000); // 5 minutes
       }
     };
@@ -407,6 +387,7 @@ function App() {
 
   return (
     <LanguageProvider>
+    <Suspense fallback={<div role="status" aria-live="polite">Loading page…</div>}>
     <Routes>
       <Route
         path={PATHS.landing}
@@ -490,6 +471,7 @@ function App() {
               totalCogs={totalCogs}
               operatingExpenses={operatingExpenses}
               netCashFlow={netCashFlow}
+              financialSummary={todayFinancialSummary}
               transactionsList={transactionsList}
               setBalance={setBalance}
               setMoneyIn={setMoneyIn}
@@ -633,7 +615,6 @@ function App() {
             <SavingsPlan
               onNavigate={handleNavigate}
               businessName={businessName}
-              transactionsList={transactionsList}
             />
           </RequireAuth>
         }
@@ -657,7 +638,6 @@ function App() {
             <VoiceCoach
               onNavigate={handleNavigate}
               businessName={businessName}
-              email={email}
             />
           </RequireAuth>
         }
@@ -821,6 +801,8 @@ function App() {
       <Route path="/profile/security" element={<Navigate to={PATHS.pulse_trade_pin} replace state={{ pinMode: "change", from: "profile" }} />} />
       <Route path="*" element={<Navigate to={PATHS.login} replace />} />
     </Routes>
+    </Suspense>
+    <Suspense fallback={null}>
     <TransactionWindowNotice
       open={Boolean(savedTransactionEntry)}
       mode="saved"
@@ -832,6 +814,7 @@ function App() {
       isDeleting={isErasingSavedTransaction}
       error={savedTransactionError}
     />
+    </Suspense>
     </LanguageProvider>
   );
 }

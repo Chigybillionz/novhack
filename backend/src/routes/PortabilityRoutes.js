@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protectOrEmail } = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
 const {
   checkPinRequirement,
   requestExport,
@@ -8,10 +8,10 @@ const {
   downloadExport,
 } = require('../controllers/PortabilityController');
 
-// All portability endpoints require user authentication (Bearer token or email fallback)
-router.get('/check-pin', protectOrEmail, checkPinRequirement);
-router.post('/export', protectOrEmail, requestExport);
-router.get('/history', protectOrEmail, getHistory);
-router.get('/download/:id', protectOrEmail, downloadExport);
+router.use(protect);
+router.get('/check-pin', checkPinRequirement);
+router.post('/export', requestExport);
+router.get('/history', getHistory);
+router.get('/download/:id', downloadExport);
 
 module.exports = router;

@@ -1,14 +1,24 @@
 const WelcomeUser = require('../models/WelcomeUser');
 const DeletionRequest = require('../models/DeletionRequest');
 const Transaction = require('../models/Transaction');
+const Debtor = require('../models/Debtor');
+const mongoose = require('mongoose');
+const { escapeRegex } = require('../utils/debtorOwnership');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const otpGenerator = require('otp-generator');
-const EmailService = require('./EmailService');
+const {
+  sendResetCodeEmail,
+  sendPasswordResetCodeEmail,
+} = require('./EmailService');
 
 // Helper to generate JWT
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'fallback_secret_key', {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is required to sign authentication tokens');
+  }
+
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
@@ -71,8 +81,8 @@ const login = async (email, password) => {
 /**
  * Sets the trade PIN for a verified user
  */
-const setTradePin = async (email, pin) => {
-  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
+const setTradePin = async (userId, pin) => {
+  const user = await WelcomeUser.findById(userId);
   if (!user) return null;
 
   // Allow overwriting an existing PIN since verification happens client-side for change PIN.
@@ -85,8 +95,8 @@ const setTradePin = async (email, pin) => {
 /**
  * Updates the user's profile details
  */
-const updateProfile = async (email, profileData) => {
-  const user = await WelcomeUser.findOne({ email });
+const updateProfile = async (userId, profileData) => {
+  const user = await WelcomeUser.findById(userId);
   if (!user) {
     throw new Error('User not found');
   }
@@ -114,12 +124,12 @@ const updateProfile = async (email, profileData) => {
 /**
  * Updates the user's preferred application language
  */
-const updateLanguage = async (email, language) => {
+const updateLanguage = async (userId, language) => {
   const allowed = ['English', 'Pidgin', 'Efik', 'Yoruba', 'Igbo', 'Hausa'];
   if (!allowed.includes(language)) {
     throw new Error(`Invalid language. Allowed: ${allowed.join(', ')}`);
   }
-  const user = await WelcomeUser.findOne({ email });
+  const user = await WelcomeUser.findById(userId);
   if (!user) {
     throw new Error('User not found');
   }
@@ -131,7 +141,7 @@ const updateLanguage = async (email, language) => {
 /**
  * Updates the user's market category
  */
-const updateCategory = async (email, category) => {
+const updateCategory = async (userId, category) => {
   if (typeof category !== 'string' || category.trim().length === 0) {
     throw new Error('Category must be a non-empty string');
   }
@@ -139,7 +149,7 @@ const updateCategory = async (email, category) => {
     throw new Error('Category must be under 50 characters');
   }
 
-  const user = await WelcomeUser.findOne({ email });
+  const user = await WelcomeUser.findById(userId);
   if (!user) {
     throw new Error('User not found');
   }
@@ -152,8 +162,8 @@ const updateCategory = async (email, category) => {
 /**
  * Updates the user's email with rate limiting (max 3 changes per week)
  */
-const updateEmail = async (email, newEmail) => {
-  const user = await WelcomeUser.findOne({ email });
+const updateEmail = async (userId, newEmail) => {
+  const user = await WelcomeUser.findById(userId);
   if (!user) {
     throw new Error('User not found');
   }
@@ -175,13 +185,22 @@ const updateEmail = async (email, newEmail) => {
   }
 
   // Check if new email is already taken
-  const existingUser = await WelcomeUser.findOne({ email: newEmail });
+  const normalizedEmail = normalizeEmail(newEmail);
+  const existingUser = await WelcomeUser.findOne({ email: normalizedEmail });
   if (existingUser && existingUser._id.toString() !== user._id.toString()) {
     throw new Error('This email is already registered');
   }
 
   // Update email and increment counter
-  user.email = newEmail.toLowerCase().trim();
+  await Debtor.updateMany(
+    {
+      merchantUser: { $exists: false },
+      merchantEmail: new RegExp(`^${escapeRegex(user.email)}$`, 'i'),
+    },
+    { $set: { merchantUser: user._id } }
+  );
+
+  user.email = normalizedEmail;
   user.emailChangeCount += 1;
   
   // Set reset date to 7 days from now if this is the 3rd change
@@ -190,14 +209,18 @@ const updateEmail = async (email, newEmail) => {
   }
 
   await user.save();
+  await Debtor.updateMany(
+    { merchantUser: user._id },
+    { $set: { merchantEmail: user.email } }
+  );
   return user;
 };
 
 /**
  * Verifies a trade PIN against the stored hash
  */
-const verifyTradePin = async (email, pin) => {
-  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
+const verifyTradePin = async (userId, pin) => {
+  const user = await WelcomeUser.findById(userId);
   if (!user || !user.tradePin) return false;
 
   const isMatch = await bcrypt.compare(pin, user.tradePin);
@@ -207,8 +230,8 @@ const verifyTradePin = async (email, pin) => {
 /**
  * Checks if a user has a trade PIN set
  */
-const hasTradePin = async (email) => {
-  const user = await WelcomeUser.findOne({ email: normalizeEmail(email) });
+const hasTradePin = async (userId) => {
+  const user = await WelcomeUser.findById(userId);
   if (!user) return false;
   return !!user.tradePin;
 };
@@ -237,7 +260,7 @@ const generateResetPinCode = async (email) => {
   await user.save();
 
   // Send the email (safe delivery check)
-  const delivery = await EmailService.sendResetCodeEmail(normalizedEmail, code);
+  const delivery = await sendResetCodeEmail(normalizedEmail, code);
 
   return { success: true, code, delivery };
 };
@@ -320,7 +343,7 @@ const generateResetPasswordCode = async (email) => {
   user.resetPinExpires = new Date(Date.now() + 10 * 60 * 1000);
   await user.save();
 
-  const delivery = await EmailService.sendPasswordResetCodeEmail(normalizedEmail, code);
+  const delivery = await sendPasswordResetCodeEmail(normalizedEmail, code);
 
   return { success: true, code, delivery };
 };
@@ -328,20 +351,14 @@ const generateResetPasswordCode = async (email) => {
 /**
  * Request account deletion with confirmation requirement
  */
-const requestAccountDeletion = async (userId, email, confirmationText) => {
+const requestAccountDeletion = async (userId, confirmationText) => {
   if (!confirmationText || String(confirmationText).trim().toUpperCase() !== 'DELETE') {
     const error = new Error('You must type "DELETE" exactly to confirm account deletion.');
     error.status = 400;
     throw error;
   }
 
-  let user = null;
-  if (userId) {
-    user = await WelcomeUser.findById(userId);
-  }
-  if (!user && email) {
-    user = await WelcomeUser.findOne({ email: String(email).trim().toLowerCase() });
-  }
+  const user = await WelcomeUser.findById(userId);
 
   if (!user) {
     const error = new Error('User account not found');
@@ -392,14 +409,8 @@ const requestAccountDeletion = async (userId, email, confirmationText) => {
 /**
  * Cancel a pending account deletion within the 3-day grace period
  */
-const cancelAccountDeletion = async (userId, email) => {
-  let user = null;
-  if (userId) {
-    user = await WelcomeUser.findById(userId);
-  }
-  if (!user && email) {
-    user = await WelcomeUser.findOne({ email: String(email).trim().toLowerCase() });
-  }
+const cancelAccountDeletion = async (userId) => {
+  const user = await WelcomeUser.findById(userId);
 
   if (!user) {
     const error = new Error('User account not found');
@@ -442,17 +453,13 @@ const cancelAccountDeletion = async (userId, email) => {
 /**
  * Get current deletion status for account
  */
-const getDeletionStatus = async (userId, email) => {
-  let user = null;
-  if (userId) {
-    user = await WelcomeUser.findById(userId);
-  }
-  if (!user && email) {
-    user = await WelcomeUser.findOne({ email: String(email).trim().toLowerCase() });
-  }
+const getDeletionStatus = async (userId) => {
+  const user = await WelcomeUser.findById(userId);
 
   if (!user) {
-    return { status: 'ACTIVE', hasRequest: false };
+    const error = new Error('User account not found');
+    error.status = 404;
+    throw error;
   }
 
   const deletionRequest = await DeletionRequest.findOne({ user: user._id }).sort({ createdAt: -1 });
@@ -472,6 +479,7 @@ const getDeletionStatus = async (userId, email) => {
  * - weeklyGrowth: percentage change in income this week vs last week
  */
 const getProfileMetrics = async (userId) => {
+  const userObjectId = new mongoose.Types.ObjectId(userId);
   const now = new Date();
 
   // Calculate week boundaries (Monday-based)
@@ -492,7 +500,7 @@ const getProfileMetrics = async (userId) => {
     Transaction.aggregate([
       {
         $match: {
-          user: userId,
+          user: userObjectId,
           type: 'Income',
           date: { $gte: currentWeekStart, $lte: now },
         },
@@ -502,7 +510,7 @@ const getProfileMetrics = async (userId) => {
     Transaction.aggregate([
       {
         $match: {
-          user: userId,
+          user: userObjectId,
           type: 'Income',
           date: { $gte: previousWeekStart, $lt: previousWeekEnd },
         },

@@ -3,11 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/components/pulse/tradePinFlow.test.js",
+    "test": "node --test src/features/pulse/hooks/tradePinFlow.test.js src/features/ledger/historyGrouping.test.js src/services/session.test.js src/i18n/translations.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,7 +25,6 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "autoprefixer": "^10.5.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",

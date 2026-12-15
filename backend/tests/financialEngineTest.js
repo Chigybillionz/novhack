@@ -1,4 +1,4 @@
-const { calculateFinancials, classifyTransaction } = require('../src/utils/financialEngine');
+const { calculateFinancials } = require('../src/utils/financialEngine');
 
 function assert(condition, message) {
   if (!condition) {
@@ -123,8 +123,21 @@ console.log('\nTest 7: Personal Cash Withdrawal (Chop money ₦10,000)');
   assert(res.netProfit === 0, `Shop trading profit was not penalized, got ${res.netProfit}`);
 }
 
-// ── TEST 8: Full Day Multi-Transaction Simulation ────────────────
-console.log('\nTest 8: Full Day Multi-Transaction Simulation');
+// ── TEST 8: Loan Lent is Cash Outflow, Not an Operating Expense ──
+console.log('\nTest 8: Loan Lent is Cash Outflow, Not an Operating Expense');
+{
+  const txs = [
+    { type: 'Expense', amount: 43000, description: 'Lent money to Mr. Ezeze' }
+  ];
+  const res = calculateFinancials(txs);
+
+  assert(res.loansLent === 43000, `Loan lent should be tracked, got ${res.loansLent}`);
+  assert(res.totalCashOutflow === 43000, `Loan lent should appear in cash outflow, got ${res.totalCashOutflow}`);
+  assert(res.operatingExpenses === 0, `Loan lent should not be classified as an operating expense, got ${res.operatingExpenses}`);
+}
+
+// ── TEST 9: Full Day Multi-Transaction Simulation ────────────────
+console.log('\nTest 9: Full Day Multi-Transaction Simulation');
 {
   const txs = [
     { type: 'Income', amount: 80000, category: 'Sales', description: 'Cash sales for the day', costPrice: 60000 },
@@ -158,4 +171,4 @@ console.log('\nTest 8: Full Day Multi-Transaction Simulation');
   assert(res.availableCash === 55000, `Available Cash should be 55,000, got ${res.availableCash}`);
 }
 
-console.log('\n🎉 ALL 8 SCENARIOS PASSED WITH 100% ACCOUNTING ACCURACY!');
+console.log('\n🎉 ALL 9 SCENARIOS PASSED WITH 100% ACCOUNTING ACCURACY!');

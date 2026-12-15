@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
+const { protect } = require('../middleware/authMiddleware');
 const { getDebtors, getDebtorById, updateDebtorPhone, addCreditTransaction, logRepayment, resolveCredit, logReminder } = require('../controllers/DebtorController');
 
+router.use(protect);
 router.get('/', getDebtors);
 router.get('/:id', getDebtorById);
 router.post('/credit', addCreditTransaction);

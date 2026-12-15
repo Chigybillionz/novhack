@@ -9,13 +9,14 @@ const {
   lookupMerchant,
   transferToMerchant,
 } = require('../controllers/TransactionController');
-const { protect, protectOrEmail } = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
 
-router.route('/financial-summary').get(protect, getFinancialSummary);
-router.route('/lookup-merchant').get(protectOrEmail, lookupMerchant);
-router.route('/transfer').post(protectOrEmail, transferToMerchant);
-router.route('/').get(protect, getTransactions).post(protect, createTransaction);
-router.route('/recent-cash-sales').delete(protect, deleteRecentCashSales);
-router.route('/:id').delete(protect, deleteTransaction);
+router.use(protect);
+router.route('/financial-summary').get(getFinancialSummary);
+router.route('/lookup-merchant').get(lookupMerchant);
+router.route('/transfer').post(transferToMerchant);
+router.route('/').get(getTransactions).post(createTransaction);
+router.route('/recent-cash-sales').delete(deleteRecentCashSales);
+router.route('/:id').delete(deleteTransaction);
 
 module.exports = router;

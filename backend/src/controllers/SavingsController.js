@@ -1,3 +1,4 @@
+const logger = require('../utils/logger.js');
 const SavingsRecord = require('../models/SavingsRecord');
 const Transaction = require('../models/Transaction');
 const { calculateFinancials } = require('../utils/financialEngine');
@@ -10,7 +11,7 @@ const getDayKey = (d = new Date()) => {
  * Generate intelligent savings recommendation based on audited financials
  */
 function generateSavingsRecommendation(financials) {
-  const { netProfit, salesRevenue, availableCash, totalCashInflow, totalCashOutflow } = financials;
+  const { netProfit, salesRevenue, availableCash, totalCashInflow } = financials;
 
   // 1. Loss or Negative Cash Flow
   if (netProfit <= 0 || availableCash <= 0) {
@@ -143,7 +144,7 @@ const getTodaySavingsPlan = async (req, res) => {
       recordId: record._id,
     });
   } catch (error) {
-    console.error('Error in getTodaySavingsPlan:', error);
+    logger.error('Error in getTodaySavingsPlan:', error);
     res.status(500).json({ message: 'Server error retrieving today savings plan' });
   }
 };
@@ -191,7 +192,7 @@ const confirmSavings = async (req, res) => {
       record,
     });
   } catch (error) {
-    console.error('Error confirming savings:', error);
+    logger.error('Error confirming savings:', error);
     res.status(500).json({ message: 'Server error saving decision' });
   }
 };
@@ -209,7 +210,7 @@ const getSavingsHistory = async (req, res) => {
 
     res.status(200).json(history);
   } catch (error) {
-    console.error('Error fetching savings history:', error);
+    logger.error('Error fetching savings history:', error);
     res.status(500).json({ message: 'Server error retrieving history' });
   }
 };
@@ -256,7 +257,7 @@ const getSavingsStats = async (req, res) => {
       totalDaysSaved: allRecords.length,
     });
   } catch (error) {
-    console.error('Error calculating savings stats:', error);
+    logger.error('Error calculating savings stats:', error);
     res.status(500).json({ message: 'Server error calculating stats' });
   }
 };
@@ -266,5 +267,4 @@ module.exports = {
   confirmSavings,
   getSavingsHistory,
   getSavingsStats,
-  generateSavingsRecommendation,
 };

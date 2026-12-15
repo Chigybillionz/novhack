@@ -1,3 +1,4 @@
+const logger = require('../utils/logger.js');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Transaction = require('../models/Transaction');
@@ -5,6 +6,7 @@ const WelcomeUser = require('../models/WelcomeUser');
 const Debtor = require('../models/Debtor');
 const Notification = require('../models/Notification');
 const { calculateFinancials, classifyTransaction } = require('../utils/financialEngine');
+const { getDebtorOwnerFilter } = require('../utils/debtorOwnership');
 const {
   normalizeTraderTag,
   getTraderTag,
@@ -23,9 +25,15 @@ const DELETE_WINDOW_MS = 24 * 60 * 60 * 1000;
 // @access  Private
 const getTransactions = async (req, res) => {
   try {
-    const transactions = await Transaction.find({ user: req.user.id }).sort({ date: -1 });
-    res.status(200).json(transactions);
+    const transactions = await Transaction.find({ user: req.user.id }).sort({ date: -1 }).lean();
+    res.status(200).json(
+      transactions.map((transaction) => ({
+        ...transaction,
+        financialClass: transaction.financialClass || classifyTransaction(transaction),
+      }))
+    );
   } catch (error) {
+    logger.error('Failed to fetch transactions', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -67,7 +75,7 @@ const getFinancialSummary = async (req, res) => {
       ...summary,
     });
   } catch (error) {
-    console.error('Error in getFinancialSummary:', error);
+    logger.error('Error in getFinancialSummary:', error);
     res.status(500).json({ message: 'Server Error calculating financial summary' });
   }
 };
@@ -95,6 +103,25 @@ const createTransaction = async (req, res) => {
       return res.status(400).json({ message: 'Please add all required fields' });
     }
 
+    if (relatedCreditId) {
+      if (!mongoose.Types.ObjectId.isValid(relatedCreditId)) {
+        return res.status(400).json({ message: 'Invalid credit record id' });
+      }
+
+      const owner = await WelcomeUser.findById(req.user.id).select('_id email');
+      if (!owner) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      const debtor = await Debtor.findOne({
+        _id: relatedCreditId,
+        ...getDebtorOwnerFilter(owner),
+      });
+      if (!debtor) {
+        return res.status(404).json({ message: 'Credit record not found' });
+      }
+    }
+
     // Auto-detect financial class if not explicitly provided
     const resolvedClass = financialClass || classifyTransaction({
       type,
@@ -120,7 +147,7 @@ const createTransaction = async (req, res) => {
 
     res.status(201).json(transaction);
   } catch (error) {
-    console.error('Error creating transaction:', error);
+    logger.error('Error creating transaction:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -156,7 +183,13 @@ const deleteTransaction = async (req, res) => {
     // Keep credit records in sync when the erased entry came from a credit sale or repayment
     if (transaction.relatedCreditId) {
       try {
-        const debtor = await Debtor.findById(transaction.relatedCreditId);
+        const owner = await WelcomeUser.findById(req.user.id).select('_id email');
+        const debtor = owner
+          ? await Debtor.findOne({
+            _id: transaction.relatedCreditId,
+            ...getDebtorOwnerFilter(owner),
+          })
+          : null;
         if (debtor) {
           const amount = Number(transaction.amount) || 0;
           const isRepayment = Boolean(transaction.isCreditRecovery);
@@ -207,7 +240,7 @@ const deleteTransaction = async (req, res) => {
           }
         }
       } catch (debtorErr) {
-        console.warn('Could not reverse linked credit record:', debtorErr.message);
+        logger.warn('Could not reverse linked credit record:', debtorErr.message);
       }
     }
 
@@ -219,7 +252,7 @@ const deleteTransaction = async (req, res) => {
       message: 'Transaction erased. Your ledger and scores have been recalculated.',
     });
   } catch (error) {
-    console.error('Error deleting transaction:', error);
+    logger.error('Error deleting transaction:', error);
     res.status(500).json({ message: 'Server Error deleting transaction' });
   }
 };
@@ -277,14 +310,14 @@ const deleteRecentCashSales = async (req, res) => {
       message: `${result.deletedCount} cash sale record(s) erased.`,
     });
   } catch (error) {
-    console.error('Error deleting recent cash sales:', error);
+    logger.error('Error deleting recent cash sales:', error);
     return res.status(500).json({ message: 'Server Error deleting recent cash sales' });
   }
 };
 
 // @desc    Lookup another Stockpile merchant by email, business name, or tag
 // @route   GET /api/transactions/lookup-merchant
-// @access  Private / protectOrEmail
+// @access  Private
 const lookupMerchant = async (req, res) => {
   try {
     const { query } = req.query;
@@ -318,14 +351,14 @@ const lookupMerchant = async (req, res) => {
       }))
     );
   } catch (error) {
-    console.error('Error looking up merchant:', error);
+    logger.error('Error looking up merchant:', error);
     res.status(500).json({ message: 'Server error looking up merchant' });
   }
 };
 
 // @desc    Transfer shop cash / repay another Stockpile merchant
 // @route   POST /api/transactions/transfer
-// @access  Private / protectOrEmail
+// @access  Private
 const transferToMerchant = async (req, res) => {
   try {
     const { recipientIdentifier, amount, category, description, pin } = req.body;
@@ -345,7 +378,7 @@ const transferToMerchant = async (req, res) => {
     if (pin && payerUser.tradePin) {
       const isPinValid = await bcrypt.compare(String(pin), payerUser.tradePin);
       if (!isPinValid) {
-        return res.status(401).json({ message: 'Incorrect Trade PIN' });
+        return res.status(403).json({ message: 'Incorrect Trade PIN' });
       }
     }
 
@@ -437,15 +470,21 @@ const transferToMerchant = async (req, res) => {
     let debtResolved = null;
     try {
       const debtor = await Debtor.findOne({
-        merchantEmail: recipientUser.email,
-        $or: [
-          { customerName: new RegExp(payerName, 'i') },
-          { customerName: new RegExp(payerUser.email, 'i') },
+        $and: [
+          getDebtorOwnerFilter(recipientUser),
+          {
+            $or: [
+              { customerName: new RegExp(escapeRegex(payerName), 'i') },
+              { customerName: new RegExp(escapeRegex(payerUser.email), 'i') },
+            ],
+          },
         ],
         totalOwed: { $gt: 0 },
       });
 
       if (debtor) {
+        debtor.merchantUser = recipientUser._id;
+        debtor.merchantEmail = recipientUser.email;
         debtor.totalOwed = Math.max(0, debtor.totalOwed - numAmount);
         debtor.resolvedAmount = (debtor.resolvedAmount || 0) + numAmount;
         if (debtor.totalOwed === 0) {
@@ -471,7 +510,7 @@ const transferToMerchant = async (req, res) => {
         };
       }
     } catch (debtErr) {
-      console.warn('Debt auto-clear check skipped:', debtErr.message);
+      logger.warn('Debt auto-clear check skipped:', debtErr.message);
     }
 
     // 7. Send In-App Notification to Recipient
@@ -490,7 +529,7 @@ const transferToMerchant = async (req, res) => {
         },
       });
     } catch (notifErr) {
-      console.warn('Notification creation skipped:', notifErr.message);
+      logger.warn('Notification creation skipped:', notifErr.message);
     }
 
     const txRef = `SP-TRF-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -507,7 +546,7 @@ const transferToMerchant = async (req, res) => {
       timestamp: new Date(),
     });
   } catch (error) {
-    console.error('Error transferring to merchant:', error);
+    logger.error('Error transferring to merchant:', error);
     res.status(500).json({ message: 'Server error processing transfer' });
   }
 };

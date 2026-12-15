@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const { testDatabaseUri } = require('./testDatabase');
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const DeletionRequest = require('../src/models/DeletionRequest');
@@ -14,7 +13,7 @@ const {
 
 async function runDeletionTests() {
   console.log('Connecting to MongoDB...');
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/marketpulse');
+  await mongoose.connect(testDatabaseUri);
 
   const testEmail = 'delete_flow_tester_' + Date.now() + '@marketpulse.com';
   const testPassword = 'SecurePassword123!';
@@ -28,7 +27,7 @@ async function runDeletionTests() {
   // 2. Reject deletion without typing DELETE
   console.log('\n--- Test 2: Reject deletion without "DELETE" ---');
   try {
-    await requestAccountDeletion(user._id, user.email, 'NO_DELETE');
+    await requestAccountDeletion(user._id, 'NO_DELETE');
     console.error('FAIL: Expected confirmation error');
   } catch (err) {
     console.log('Correctly rejected with error:', err.message);
@@ -38,7 +37,7 @@ async function runDeletionTests() {
 
   // 3. Request deletion with "DELETE"
   console.log('\n--- Test 3: Request deletion with "DELETE" ---');
-  const requestRes = await requestAccountDeletion(user._id, user.email, 'DELETE');
+  const requestRes = await requestAccountDeletion(user._id, 'DELETE');
   console.log('Deletion response:', requestRes);
   console.assert(requestRes.success === true, 'Request should be successful');
   console.assert(requestRes.deletionRequest.status === 'PENDING_DELETION', 'Status should be PENDING_DELETION');
@@ -62,7 +61,7 @@ async function runDeletionTests() {
 
   // 5. Test getDeletionStatus
   console.log('\n--- Test 5: Get deletion status ---');
-  const statusRes = await getDeletionStatus(user._id, user.email);
+  const statusRes = await getDeletionStatus(user._id);
   console.log('Status result:', statusRes);
   console.assert(statusRes.deletionStatus === 'PENDING_DELETION', 'Status should match');
   console.assert(statusRes.canCancel === true, 'User can cancel within grace period');
@@ -70,7 +69,7 @@ async function runDeletionTests() {
 
   // 6. Test cancelAccountDeletion
   console.log('\n--- Test 6: Cancel deletion request ---');
-  const cancelRes = await cancelAccountDeletion(user._id, user.email);
+  const cancelRes = await cancelAccountDeletion(user._id);
   console.log('Cancellation result:', cancelRes);
   console.assert(cancelRes.success === true, 'Cancellation should succeed');
 

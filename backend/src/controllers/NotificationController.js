@@ -1,6 +1,6 @@
+const logger = require('../utils/logger.js');
 const Notification = require('../models/Notification');
 const NotificationSettings = require('../models/NotificationSettings');
-const WelcomeUser = require('../models/WelcomeUser');
 
 // @desc    Get all notifications for the logged-in user
 // @route   GET /api/notifications
@@ -12,7 +12,7 @@ const getNotifications = async (req, res) => {
       .limit(50);
     res.status(200).json(notifications);
   } catch (error) {
-    console.error('Get Notifications Error:', error);
+    logger.error('Get Notifications Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -28,7 +28,7 @@ const getUnreadCount = async (req, res) => {
     });
     res.status(200).json({ count });
   } catch (error) {
-    console.error('Get Unread Count Error:', error);
+    logger.error('Get Unread Count Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -38,21 +38,20 @@ const getUnreadCount = async (req, res) => {
 // @access  Private
 const markAsRead = async (req, res) => {
   try {
-    const notification = await Notification.findById(req.params.id);
+    const notification = await Notification.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
 
     if (!notification) {
       return res.status(404).json({ message: 'Notification not found' });
-    }
-
-    if (notification.user.toString() !== req.user.id) {
-      return res.status(401).json({ message: 'Not authorized' });
     }
 
     notification.read = true;
     await notification.save();
     res.status(200).json(notification);
   } catch (error) {
-    console.error('Mark As Read Error:', error);
+    logger.error('Mark As Read Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -68,7 +67,7 @@ const markAllAsRead = async (req, res) => {
     );
     res.status(200).json({ message: 'All notifications marked as read' });
   } catch (error) {
-    console.error('Mark All As Read Error:', error);
+    logger.error('Mark All As Read Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -78,35 +77,21 @@ const markAllAsRead = async (req, res) => {
 // @access  Private
 const deleteNotification = async (req, res) => {
   try {
-    const notification = await Notification.findById(req.params.id);
+    const notification = await Notification.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
 
     if (!notification) {
       return res.status(404).json({ message: 'Notification not found' });
     }
 
-    if (notification.user.toString() !== req.user.id) {
-      return res.status(401).json({ message: 'Not authorized' });
-    }
-
     await notification.deleteOne();
     res.status(200).json({ message: 'Notification deleted' });
   } catch (error) {
-    console.error('Delete Notification Error:', error);
+    logger.error('Delete Notification Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
-};
-
-// Helper to resolve user ID from req.user or fallback email
-const resolveUserId = async (req) => {
-  if (req.user?.id) {
-    return req.user.id;
-  }
-  const email = req.query?.email || req.body?.email;
-  if (email) {
-    const user = await WelcomeUser.findOne({ email });
-    if (user) return user._id;
-  }
-  return null;
 };
 
 // @desc    Get notification settings for the authenticated user
@@ -114,10 +99,7 @@ const resolveUserId = async (req) => {
 // @access  Private
 const getNotificationSettings = async (req, res) => {
   try {
-    const userId = await resolveUserId(req);
-    if (!userId) {
-      return res.status(401).json({ message: 'Not authorized' });
-    }
+    const userId = req.user.id;
 
     let settings = await NotificationSettings.findOne({ user: userId });
 
@@ -141,7 +123,7 @@ const getNotificationSettings = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Get Notification Settings Error:', error);
+    logger.error('Get Notification Settings Error:', error);
     res.status(500).json({ message: 'Server Error' });
   }
 };
@@ -151,10 +133,7 @@ const getNotificationSettings = async (req, res) => {
 // @access  Private
 const updateNotificationSettings = async (req, res) => {
   try {
-    const userId = await resolveUserId(req);
-    if (!userId) {
-      return res.status(401).json({ message: 'Not authorized' });
-    }
+    const userId = req.user.id;
 
     const {
       dailySummary,
@@ -193,7 +172,7 @@ const updateNotificationSettings = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Update Notification Settings Error:', error);
+    logger.error('Update Notification Settings Error:', error);
     res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };

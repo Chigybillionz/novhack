@@ -1,0 +1,11 @@
+{
+  "entry": [
+    "scripts/**/*.js",
+    "tests/**/*.js"
+  ],
+  "project": [
+    "src/**/*.js",
+    "scripts/**/*.js",
+    "tests/**/*.js"
+  ]
+}

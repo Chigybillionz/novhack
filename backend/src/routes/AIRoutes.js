@@ -1,27 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const {
+  transcribeVoice,
   transcribeAndAnalyze,
   getSummaryAudio,
   getCoachSnapshot,
   askBusinessCoach,
 } = require('../controllers/AIGeminiController');
-const { protect, protectOrEmail } = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
 
-// POST /api/ai/analyze-voice (protected - each call spends shared AI quota)
-router.post('/analyze-voice', protect, transcribeAndAnalyze);
+router.use(protect);
+router.post('/transcribe-voice', transcribeVoice);
+router.post('/analyze-voice', transcribeAndAnalyze);
 
-// GET /api/ai/coach (live ledger snapshot for Voice AI Business Coach)
-router.get('/coach', protectOrEmail, getCoachSnapshot);
+router.get('/coach', getCoachSnapshot);
 
-// POST /api/ai/coach (ask your ledger by voice or text)
-router.post('/coach', protectOrEmail, askBusinessCoach);
+router.post('/coach', askBusinessCoach);
 
-// GET /api/ai/summary?period=daily|weekly|monthly (protected - uses the
-// logged-in user's transactions)
-router.get('/summary', protect, getSummaryAudio);
+router.get('/summary', getSummaryAudio);
 
-// Legacy alias: GET /api/ai/weekly-summary (defaults to weekly)
-router.get('/weekly-summary', protect, getSummaryAudio);
+router.get('/weekly-summary', getSummaryAudio);
 
 module.exports = router;

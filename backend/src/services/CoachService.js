@@ -1,7 +1,9 @@
+const logger = require('../utils/logger.js');
 const Transaction = require("../models/Transaction");
 const Debtor = require("../models/Debtor");
 const WelcomeUser = require("../models/WelcomeUser");
 const { calculateFinancials } = require("../utils/financialEngine");
+const { getDebtorOwnerFilter } = require("../utils/debtorOwnership");
 const { generateTtsAudio } = require("./WeeklySummaryService");
 const {
   normalizeAppLanguage,
@@ -9,10 +11,6 @@ const {
 } = require("../utils/languageDetection");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function escapeRegex(value) {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 function formatNaira(amount) {
   return `\u20A6${Math.round(Number(amount) || 0).toLocaleString("en-NG")}`;
@@ -41,10 +39,8 @@ async function buildMerchantSnapshot(userId) {
     Transaction.find({ user: userId }).sort({ date: -1 }).limit(300).lean(),
   ]);
 
-  const debtors = user?.email
-    ? await Debtor.find({
-        merchantEmail: new RegExp(`^${escapeRegex(user.email)}$`, "i"),
-      })
+  const debtors = user
+    ? await Debtor.find(getDebtorOwnerFilter(user))
         .sort({ totalOwed: -1 })
         .lean()
     : [];
@@ -323,7 +319,7 @@ async function answerMerchantQuestion({
 
       const response = await geminiRunner(parts);
       const text = response.response.text();
-      console.log(`[coach] gemini=${Date.now() - startedAt - snapshotMs}ms snapshot=${snapshotMs}ms lang=${targetLanguage} (${languageSource})`);
+      logger.info(`[coach] gemini=${Date.now() - startedAt - snapshotMs}ms snapshot=${snapshotMs}ms lang=${targetLanguage} (${languageSource})`);
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const json = JSON.parse(jsonMatch[0]);
@@ -335,7 +331,7 @@ async function answerMerchantQuestion({
         };
       }
     } catch (err) {
-      console.warn("Coach Gemini call failed, using deterministic live-ledger fallback:", err.message);
+      logger.warn("Coach Gemini call failed, using deterministic live-ledger fallback:", err.message);
     }
   }
 
@@ -357,7 +353,7 @@ async function answerMerchantQuestion({
   // Generate optional voice reply in the same language the merchant asked in.
   const ttsStartedAt = Date.now();
   const tts = await generateTtsAudio(parsedResult.answer, targetLanguage).catch(() => null);
-  console.log(`[coach] tts=${Date.now() - ttsStartedAt}ms total=${Date.now() - startedAt}ms lang=${targetLanguage} (${languageSource}) fallback=${usedFallback}`);
+  logger.info(`[coach] tts=${Date.now() - ttsStartedAt}ms total=${Date.now() - startedAt}ms lang=${targetLanguage} (${languageSource}) fallback=${usedFallback}`);
 
   return {
     transcript: parsedResult.transcript,

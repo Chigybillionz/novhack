@@ -1,4 +1,4 @@
-import apiClient from './api';
+import apiClient from './apiClient';
 
 /**
  * Fetches all notifications for the authenticated user (newest first, max 50)

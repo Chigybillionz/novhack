@@ -2,17 +2,21 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/app.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "npm run test:unit",
+    "test:unit": "node --test tests/test_app.test.js tests/test_integration_guard.test.js tests/test_server_security.test.js tests/test_amount_extractor.js tests/financialEngineTest.js tests/test_login_email_normalization.js tests/test_recent_cash_sales.js tests/test_trade_pin_identity.js tests/test_empty_scribe_fallback.js tests/traderTagTest.js",
+    "test:integration": "node scripts/run-integration-tests.js",
+    "lint": "eslint .",
+    "build": "node --check src/server.js"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   },
   "keywords": [],
   "author": "",
@@ -24,10 +28,17 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "8.7.6",
+    "helmet": "8.1.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.3",
     "nodemailer": "^10.0.0",
-    "nodemon": "3.1.11",
     "otp-generator": "^4.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "16.4.0",
+    "nodemon": "3.1.11"
   }
 }

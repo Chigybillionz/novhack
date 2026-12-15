@@ -1,4 +1,6 @@
-const { signup, login, setTradePin, verifyTradePin, hasTradePin, generateResetPinCode, verifyResetPinCode, resetTradePin, resetPassword, generateResetPasswordCode, updateProfile, updateCategory, updateLanguage, requestAccountDeletion, cancelAccountDeletion, getDeletionStatus, getProfileMetrics } = require('../services/WelcomeAuthService');
+const logger = require('../utils/logger.js');
+const WelcomeUser = require('../models/WelcomeUser');
+const { signup, login, setTradePin, verifyTradePin, hasTradePin, generateResetPinCode, verifyResetPinCode, resetTradePin, resetPassword, generateResetPasswordCode, updateProfile, updateCategory, updateEmail, updateLanguage, requestAccountDeletion, cancelAccountDeletion, getDeletionStatus, getProfileMetrics } = require('../services/WelcomeAuthService');
 
 const handleSignup = async (req, res) => {
   try {
@@ -29,7 +31,7 @@ const handleSignup = async (req, res) => {
     if (error.message === 'Email is already registered') {
       return res.status(400).json({ message: error.message });
     }
-    console.error('Signup Error:', error);
+    logger.error('Signup Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -63,24 +65,24 @@ const handleLogin = async (req, res) => {
     if (error.message === 'Invalid email or password') {
       return res.status(401).json({ message: error.message });
     }
-    console.error('Login Error:', error);
+    logger.error('Login Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const setupPin = async (req, res) => {
   try {
-    const { email, pin } = req.body;
+    const { pin } = req.body;
 
-    if (!email || !pin) {
-      return res.status(400).json({ message: 'Email and PIN are required' });
+    if (!pin) {
+      return res.status(400).json({ message: 'PIN is required' });
     }
 
-    if (pin.length !== 4) {
+    if (typeof pin !== 'string' || !/^\d{4}$/.test(pin)) {
       return res.status(400).json({ message: 'PIN must be 4 digits' });
     }
 
-    const user = await setTradePin(email, pin);
+    const user = await setTradePin(req.user.id, pin);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -91,59 +93,52 @@ const setupPin = async (req, res) => {
     if (error.message === 'PIN already set') {
       return res.status(400).json({ message: 'Trade PIN has already been set. Use your existing PIN.' });
     }
-    console.error('Setup PIN Error:', error);
+    logger.error('Setup PIN Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const verifyPin = async (req, res) => {
   try {
-    const { email, pin } = req.body;
+    const { pin } = req.body;
 
-    if (!email || !pin) {
-      return res.status(400).json({ message: 'Email and PIN are required' });
+    if (!pin) {
+      return res.status(400).json({ message: 'PIN is required' });
     }
 
-    const isValid = await verifyTradePin(email, pin);
+    const isValid = await verifyTradePin(req.user.id, pin);
 
     if (!isValid) {
-      return res.status(401).json({ valid: false, message: 'Invalid PIN. Please try again.' });
+      return res.status(403).json({ valid: false, message: 'Invalid PIN. Please try again.' });
     }
 
     res.status(200).json({ valid: true, message: 'PIN verified' });
   } catch (error) {
-    console.error('Verify PIN Error:', error);
+    logger.error('Verify PIN Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const checkHasPin = async (req, res) => {
   try {
-    const { email } = req.params;
-
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
-
-    const hasPinSet = await hasTradePin(email);
+    const hasPinSet = await hasTradePin(req.user.id);
     res.status(200).json({ hasPin: hasPinSet });
   } catch (error) {
-    console.error('Check Has PIN Error:', error);
+    logger.error('Check Has PIN Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const uploadProfilePicture = async (req, res) => {
   try {
-    const { email, profilePicture } = req.body;
+    const { profilePicture } = req.body;
     
-    if (!email || !profilePicture) {
-      return res.status(400).json({ message: 'Email and profilePicture are required' });
+    if (!profilePicture) {
+      return res.status(400).json({ message: 'profilePicture is required' });
     }
 
-    const WelcomeUser = require('../models/WelcomeUser');
-    const user = await WelcomeUser.findOneAndUpdate(
-      { email },
+    const user = await WelcomeUser.findByIdAndUpdate(
+      req.user.id,
       { profilePicture },
       { new: true }
     );
@@ -165,19 +160,16 @@ const uploadProfilePicture = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Upload Profile Picture Error:', error);
+    logger.error('Upload Profile Picture Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const handleUpdateProfile = async (req, res) => {
   try {
-    const { email, businessName, location, businessType, language } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
+    const { businessName, location, businessType, language } = req.body;
 
-    const updatedUser = await updateProfile(email, { businessName, location, businessType, language });
+    const updatedUser = await updateProfile(req.user.id, { businessName, location, businessType, language });
     
     res.status(200).json({
       message: 'Profile updated successfully',
@@ -193,22 +185,19 @@ const handleUpdateProfile = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Update Profile Error:', error);
+    logger.error('Update Profile Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const handleUpdateCategory = async (req, res) => {
   try {
-    const { email, category } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
+    const { category } = req.body;
     if (!category) {
       return res.status(400).json({ message: 'Category is required' });
     }
 
-    const updatedUser = await updateCategory(email, category);
+    const updatedUser = await updateCategory(req.user.id, category);
     
     res.status(200).json({
       message: 'Category updated successfully',
@@ -219,22 +208,19 @@ const handleUpdateCategory = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Update Category Error:', error);
+    logger.error('Update Category Error:', error);
     res.status(500).json({ message: error.message || 'Internal server error' });
   }
 };
 
 const handleUpdateEmail = async (req, res) => {
   try {
-    const { email, newEmail } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
+    const { newEmail } = req.body;
     if (!newEmail) {
       return res.status(400).json({ message: 'New email is required' });
     }
 
-    const updatedUser = await updateEmail(email, newEmail);
+    const updatedUser = await updateEmail(req.user.id, newEmail);
     
     res.status(200).json({
       message: 'Email updated successfully',
@@ -246,7 +232,7 @@ const handleUpdateEmail = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Update Email Error:', error);
+    logger.error('Update Email Error:', error);
     res.status(500).json({ message: error.message || 'Internal server error' });
   }
 };
@@ -278,7 +264,7 @@ const sendResetCode = async (req, res) => {
     if (error.message === 'User not found') {
       return res.status(404).json({ message: error.message });
     }
-    console.error('Send Reset Code Error:', error);
+    logger.error('Send Reset Code Error:', error);
     res.status(500).json({ message: error.message || 'Internal server error' });
   }
 };
@@ -296,7 +282,7 @@ const verifyResetCode = async (req, res) => {
     if (error.message === 'User not found' || error.message === 'Invalid reset code' || error.message === 'Reset code has expired') {
       return res.status(400).json({ message: error.message });
     }
-    console.error('Verify Reset Code Error:', error);
+    logger.error('Verify Reset Code Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -318,7 +304,7 @@ const resetPin = async (req, res) => {
     if (error.message === 'User not found' || error.message === 'Invalid reset code' || error.message === 'Reset code has expired') {
       return res.status(400).json({ message: error.message });
     }
-    console.error('Reset PIN Error:', error);
+    logger.error('Reset PIN Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -340,7 +326,7 @@ const resetUserPassword = async (req, res) => {
     if (error.message === 'User not found' || error.message === 'Invalid reset code' || error.message === 'Reset code has expired') {
       return res.status(400).json({ message: error.message });
     }
-    console.error('Reset Password Error:', error);
+    logger.error('Reset Password Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
@@ -372,20 +358,14 @@ const sendPasswordResetCode = async (req, res) => {
     if (error.message === 'User not found') {
       return res.status(404).json({ message: error.message });
     }
-    console.error('Send Password Reset Code Error:', error);
+    logger.error('Send Password Reset Code Error:', error);
     res.status(500).json({ message: error.message || 'Internal server error' });
   }
 };
 
 const getProfile = async (req, res) => {
   try {
-    const { email } = req.params;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
-
-    const WelcomeUser = require('../models/WelcomeUser');
-    const user = await WelcomeUser.findOne({ email });
+    const user = await WelcomeUser.findById(req.user.id);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -405,40 +385,36 @@ const getProfile = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get Profile Error:', error);
+    logger.error('Get Profile Error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
 
 const handleUpdateLanguage = async (req, res) => {
   try {
-    const { email, language } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
+    const { language } = req.body;
     if (!language) {
       return res.status(400).json({ message: 'Language is required' });
     }
 
-    const updatedUser = await updateLanguage(email, language);
+    const updatedUser = await updateLanguage(req.user.id, language);
     res.status(200).json({
       message: 'Language updated successfully',
       language: updatedUser.language
     });
   } catch (error) {
-    console.error('Update Language Error:', error);
+    logger.error('Update Language Error:', error);
     res.status(400).json({ message: error.message || 'Failed to update language' });
   }
 };
 
 const handleRequestDeletion = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const { email, confirmationText } = req.body;
-    const result = await requestAccountDeletion(userId, email, confirmationText);
+    const { confirmationText } = req.body;
+    const result = await requestAccountDeletion(req.user.id, confirmationText);
     res.status(200).json(result);
   } catch (error) {
-    console.error('Request Account Deletion Error:', error);
+    logger.error('Request Account Deletion Error:', error);
     const statusCode = error.status || 500;
     res.status(statusCode).json({ success: false, message: error.message || 'Failed to process account deletion request' });
   }
@@ -446,12 +422,10 @@ const handleRequestDeletion = async (req, res) => {
 
 const handleCancelDeletion = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const { email } = req.body;
-    const result = await cancelAccountDeletion(userId, email);
+    const result = await cancelAccountDeletion(req.user.id);
     res.status(200).json(result);
   } catch (error) {
-    console.error('Cancel Account Deletion Error:', error);
+    logger.error('Cancel Account Deletion Error:', error);
     const statusCode = error.status || 500;
     res.status(statusCode).json({ success: false, message: error.message || 'Failed to cancel deletion request' });
   }
@@ -459,13 +433,12 @@ const handleCancelDeletion = async (req, res) => {
 
 const handleGetDeletionStatus = async (req, res) => {
   try {
-    const userId = req.user?.id;
-    const { email } = req.params;
-    const result = await getDeletionStatus(userId, email);
+    const result = await getDeletionStatus(req.user.id);
     res.status(200).json({ success: true, ...result });
   } catch (error) {
-    console.error('Get Deletion Status Error:', error);
-    res.status(500).json({ success: false, message: error.message || 'Failed to retrieve deletion status' });
+    logger.error('Get Deletion Status Error:', error);
+    const statusCode = error.status || 500;
+    res.status(statusCode).json({ success: false, message: error.message || 'Failed to retrieve deletion status' });
   }
 };
 
@@ -473,13 +446,13 @@ const handleGetProfileMetrics = async (req, res) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
-      return res.status(401).json({ success: false, message: 'Authentication required' });
+      return res.status(403).json({ success: false, message: 'Authenticated user identity is missing' });
     }
 
     const metrics = await getProfileMetrics(userId);
     res.status(200).json({ success: true, ...metrics });
   } catch (error) {
-    console.error('Get Profile Metrics Error:', error);
+    logger.error('Get Profile Metrics Error:', error);
     res.status(500).json({ success: false, message: error.message || 'Failed to retrieve profile metrics' });
   }
 };

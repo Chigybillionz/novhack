@@ -1,0 +1,12 @@
+# Keep the historical README sections byte-for-byte unchanged.
+README.md
+
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/package-lock.json
+.env
+.env.*
+backend/.env.example
+frontend/.env.example

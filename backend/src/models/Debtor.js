@@ -40,6 +40,11 @@ const reminderSchema = new mongoose.Schema({
 });
 
 const debtorSchema = new mongoose.Schema({
+  merchantUser: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'WelcomeUser',
+    index: true
+  },
   merchantEmail: {
     type: String,
     required: true,

@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const { testDatabaseUri } = require('./testDatabase');
 
 const WelcomeUser = require('../src/models/WelcomeUser');
 const Debtor = require('../src/models/Debtor');
@@ -25,10 +24,11 @@ function createMockRes() {
 
 async function runCreditReminderTests() {
   console.log('Connecting to MongoDB...');
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/marketpulse');
+  await mongoose.connect(testDatabaseUri);
 
   const testEmail = 'merchant_remind_' + Date.now() + '@marketpulse.com';
   let merchant;
+  let otherMerchant;
   let debtor;
 
   try {
@@ -45,6 +45,7 @@ async function runCreditReminderTests() {
     // 2. Create active debtor with phone number
     console.log('\n--- Test 2: Create active debtor ---');
     debtor = await Debtor.create({
+      merchantUser: merchant._id,
       merchantEmail: testEmail.toLowerCase(),
       customerName: 'Chidi Okonkwo',
       phoneNumber: '08098765432',
@@ -63,9 +64,9 @@ async function runCreditReminderTests() {
     // 3. Log first reminder
     console.log('\n--- Test 3: Log reminder successfully ---');
     const req1 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         channel: 'whatsapp',
         message: 'Friendly reminder about balance of ₦25,000'
       }
@@ -93,9 +94,9 @@ async function runCreditReminderTests() {
     // 5. Test 24-hour cooldown enforcement
     console.log('\n--- Test 5: Cooldown rejection (immediate repeat attempt) ---');
     const req2 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         channel: 'whatsapp',
         message: 'Spam reminder'
       }
@@ -115,9 +116,9 @@ async function runCreditReminderTests() {
     await Debtor.findByIdAndUpdate(debtor._id, { lastRemindedAt: pastTime });
 
     const req3 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         channel: 'whatsapp',
         message: 'Second reminder after 24 hours'
       }
@@ -132,25 +133,29 @@ async function runCreditReminderTests() {
 
     // 7. Test unauthorized merchant check
     console.log('\n--- Test 7: Unauthorized merchant rejected ---');
+    otherMerchant = await WelcomeUser.create({
+      email: `other_merchant_${Date.now()}@marketpulse.com`,
+      password: 'HashedPasswordTest123!',
+    });
     const req4 = {
+      user: { id: otherMerchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: 'other_merchant@marketpulse.com',
         channel: 'whatsapp'
       }
     };
     const res4 = createMockRes();
     await logReminder(req4, res4);
-    console.assert(res4.statusCode === 403, `Expected 403, got ${res4.statusCode}`);
-    console.log('PASS: Unauthorized merchant rejected with 403');
+    console.assert(res4.statusCode === 404, `Expected 404, got ${res4.statusCode}`);
+    console.log('PASS: Unauthorized merchant receives not found');
 
     // 8. Test rejection of paid-off debtor
     console.log('\n--- Test 8: Cannot remind a paid-off debtor ---');
     await Debtor.findByIdAndUpdate(debtor._id, { status: 'PAID_OFF', totalOwed: 0, lastRemindedAt: null });
     const req5 = {
+      user: { id: merchant._id.toString() },
       params: { id: debtor._id.toString() },
       body: {
-        email: testEmail,
         channel: 'whatsapp'
       }
     };
@@ -162,6 +167,7 @@ async function runCreditReminderTests() {
     // 9. Test rejection of debtor without phone number
     console.log('\n--- Test 9: Debtor without phone number rejected ---');
     const noPhoneDebtor = await Debtor.create({
+      merchantUser: merchant._id,
       merchantEmail: testEmail.toLowerCase(),
       customerName: 'No Phone Customer',
       phoneNumber: '',
@@ -169,9 +175,9 @@ async function runCreditReminderTests() {
       status: 'ACTIVE'
     });
     const req6 = {
+      user: { id: merchant._id.toString() },
       params: { id: noPhoneDebtor._id.toString() },
       body: {
-        email: testEmail,
         channel: 'whatsapp'
       }
     };
@@ -190,6 +196,9 @@ async function runCreditReminderTests() {
     if (merchant) {
       await Notification.deleteMany({ user: merchant._id });
       await WelcomeUser.findByIdAndDelete(merchant._id);
+    }
+    if (otherMerchant) {
+      await WelcomeUser.findByIdAndDelete(otherMerchant._id);
     }
     if (debtor) {
       await Debtor.findByIdAndDelete(debtor._id);
