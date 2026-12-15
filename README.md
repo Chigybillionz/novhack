@@ -335,4 +335,4 @@ Released under the MIT License.
 The cleanup adds backend startup and API safeguards, JWT-only user access,
 centralized frontend API/session handling, route-level code splitting, on-demand
 translations, optimized images, repository documentation, and CI checks.
-Commit: pending (these changes remain uncommitted as requested).
+Commit: `15102b7`.
