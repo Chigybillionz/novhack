@@ -3900,12 +3900,29 @@
    ===================================================================== */
 .logout-page {
   min-height: 100svh;
-  background:
-    radial-gradient(circle at top left, rgba(5, 46, 22, 0.05), transparent 22%),
-    radial-gradient(circle at bottom right, rgba(245, 242, 219, 0.6), transparent 30%),
-    linear-gradient(180deg, #fbfbf3 0%, #f2f4ec 100%);
-  color: #08150e;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 12% 12%, rgba(87, 224, 171, .18), transparent 34%),
+    radial-gradient(ellipse at 90% 85%, rgba(194, 168, 104, .14), transparent 32%),
+    linear-gradient(135deg, #041d15 0%, #073b2b 52%, #06271e 100%);
+  color: #f8faf8;
 }
+
+.logout-page::before,
+.logout-page::after {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border: 1px solid rgba(207, 250, 229, .12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.logout-page::before { top: -210px; right: 8%; box-shadow: 0 0 0 34px rgba(207,250,229,.025), 0 0 0 70px rgba(207,250,229,.02); }
+.logout-page::after { bottom: -260px; left: -100px; width: 520px; height: 520px; }
+
+.logout-shell { position: relative; z-index: 1; }
 
 .logout-shell {
   width: min(100%, 1240px);
@@ -3941,7 +3958,11 @@
 .logout-back {
   display: grid;
   place-items: center;
-  color: #08150e;
+  color: #073b2b;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(12px);
 }
 
 .logout-back svg,
@@ -3961,7 +3982,7 @@
 
 .logout-titleblock p {
   margin: 0 0 5px;
-  color: #74807a;
+  color: #a7f3d0;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.18em;
@@ -3970,7 +3991,7 @@
 
 .logout-titleblock h1 {
   margin: 0;
-  color: #08150e;
+  color: #f8faf8;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 28px;
   font-weight: 800;
@@ -3987,13 +4008,15 @@
 }
 
 .logout-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  max-width: 560px;
-  padding: 40px 26px 32px;
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(8, 21, 14, 0.05);
-  box-shadow: 0 26px 60px rgba(8, 21, 14, 0.12);
+  max-width: 500px;
+  padding: 44px 38px 38px;
+  border-radius: 28px;
+  background: linear-gradient(150deg, #ffffff 0%, #f7faf8 100%);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .34), 0 2px 8px rgba(255,255,255,.08) inset;
   text-align: center;
 }
 
@@ -4004,8 +4027,9 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #08150e;
-  background: #e7ecfb;
+  color: #064e3b;
+  background: linear-gradient(145deg, #d1fae5, #ecfdf5);
+  box-shadow: 0 10px 26px rgba(6,78,59,.12), inset 0 0 0 1px rgba(6,78,59,.08);
 }
 
 .logout-badge svg {
@@ -4016,7 +4040,7 @@
 .logout-card h2 {
   margin: 0 auto 14px;
   max-width: 18ch;
-  color: #052e16;
+  color: #082c1d;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 28px;
   font-weight: 800;
@@ -4051,7 +4075,7 @@
 
 .logout-confirm {
   border: 0;
-  background: #071d0f;
+  background: linear-gradient(110deg, #052e1d, #08734f);
   color: #ffffff;
   box-shadow: 0 16px 30px rgba(7, 29, 15, 0.24);
 }
@@ -4062,13 +4086,14 @@
 }
 
 .logout-cancel {
-  border: 2px solid #071d0f;
-  background: transparent;
-  color: #071d0f;
+  border: 1px solid #cbd8d1;
+  background: #fff;
+  color: #12392a;
 }
 
 .logout-cancel:hover {
-  background: rgba(7, 29, 15, 0.05);
+  background: #f0f8f4;
+  border-color: #7ca792;
 }
 
 @media (min-width: 521px) {

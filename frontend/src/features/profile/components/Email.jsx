@@ -1,6 +1,7 @@
 import * as session from "@/services/session.js";
 import { useState } from "react";
 import { updateEmail } from "@/features/auth/service";
+import { useLanguage } from '../../../i18n/useLanguage.js';
 import {
   ChevronLeft,
   Edit3,
@@ -28,6 +29,7 @@ function getInitialChangeStatus() {
 }
 
 export default function Email({ onNavigate, onBack, email, setEmail }) {
+  const { t } = useLanguage();
   const [changeStatus, setChangeStatus] = useState(getInitialChangeStatus);
   const [showModal, setShowModal] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -36,7 +38,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
 
   const handleChangeEmail = () => {
     if (changeStatus.remainingChanges <= 0) {
-      alert(`You've used all your email changes for this week. Please wait ${changeStatus.cooldownDays} more day(s).`);
+      alert(t('email_changes_exhausted', { days: changeStatus.cooldownDays }));
       return;
     }
     setShowModal(true);
@@ -49,12 +51,12 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
 
   const handleSubmitNewEmail = async () => {
     if (!newEmail.trim()) {
-      setEmailError("Please enter an email address");
+      setEmailError(t('email_error_required'));
       return;
     }
 
     if (!validateEmail(newEmail)) {
-      setEmailError("Please enter a valid email address");
+      setEmailError(t('email_error_invalid'));
       return;
     }
 
@@ -79,7 +81,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
 
       setShowModal(false);
       setNewEmail("");
-      alert("Email updated successfully!");
+      alert(t('email_updated_success'));
 
       if (onBack) {
         onBack();
@@ -87,7 +89,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
         onNavigate("profile");
       }
     } catch (err) {
-      setEmailError(err.message || "Failed to update email. Please try again.");
+      setEmailError(err.message || t('email_update_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,20 +98,20 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
   const verificationItems = [
     {
       icon: Shield,
-      title: "Secure Trading",
-      copy: "Email addresses are encrypted and never shared with third parties.",
+      title: t('email_secure_trading'),
+      copy: t('email_secure_copy'),
       tone: "secure",
     },
     {
       icon: Bell,
-      title: "Instant Alerts",
-      copy: "Get email alerts for successful provision deliveries and credit updates.",
+      title: t('email_instant_alerts'),
+      copy: t('email_alerts_copy'),
       tone: "alerts",
     },
     {
       icon: Lock,
-      title: "Account Recovery",
-      copy: "Your email is required to reset your password or trade PIN if you forget them.",
+      title: t('email_account_recovery'),
+      copy: t('email_recovery_copy'),
       tone: "secure",
     },
   ];
@@ -122,14 +124,14 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
             type="button"
             className="email-back"
             onClick={() => (onBack ? onBack() : onNavigate ? onNavigate("profile") : window.history.back())}
-            aria-label="Go back"
+            aria-label={t('common_back')}
           >
             <ChevronLeft size={28} />
           </button>
 
           <div className="email-titleblock">
-            <p>Account security</p>
-            <h1>Email Address</h1>
+            <p>{t('email_security')}</p>
+            <h1>{t('profile_email_address')}</h1>
           </div>
 
           <div style={{ width: 40 }} />
@@ -138,21 +140,20 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
         <main className="email-content">
           <aside className="email-preview">
             <div className="email-hero">
-              <span className="email-kicker">Verified email</span>
-              <h2>Keep your store connected with a secure email address.</h2>
+              <span className="email-kicker">{t('email_verified')}</span>
+              <h2>{t('email_hero_title')}</h2>
               <p>
-                Your verified email is used for alerts, account recovery, and
-                identity checks.
+                {t('email_hero_desc')}
               </p>
 
               <div className="email-hero-card">
                 <div>
-                  <span>Current verified email</span>
-                  <strong>{email || "No email set"}</strong>
+                  <span>{t('email_current_verified')}</span>
+                  <strong>{email || t('email_none_set')}</strong>
                 </div>
                 <div className="email-badge">
                   <CheckCircle size={16} />
-                  <span>Verified</span>
+                  <span>{t('email_verified')}</span>
                 </div>
               </div>
             </div>
@@ -160,40 +161,39 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
             <div className="email-rate-info">
               <Clock size={20} />
               <div>
-                <strong>Email changes remaining this week</strong>
-                <span>{changeStatus.remainingChanges} of 3</span>
+                <strong>{t('email_changes_remaining')}</strong>
+                <span>{t('email_changes_count', { remaining: changeStatus.remainingChanges })}</span>
               </div>
             </div>
           </aside>
 
           <section className="email-panel">
             <p className="email-intro">
-              Your email address is used for account security, trade
-              notifications, and identity verification.
+              {t('email_intro')}
             </p>
 
             <div className="email-card">
               <div className="email-card-top">
-                <h2>Current Verified Email</h2>
+                <h2>{t('email_current_verified')}</h2>
                 <div className="email-verified-pill">
                   <CheckCircle size={16} />
-                  <span>Verified</span>
+                  <span>{t('email_verified')}</span>
                 </div>
               </div>
 
               <div className="email-value-wrapper">
-                <p className="email-value">{email || "No email set"}</p>
+                <p className="email-value">{email || t('email_none_set')}</p>
                 {email && (
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(email);
-                      alert("Email copied to clipboard!");
+                    alert(t('email_copied'));
                     }}
                     className="email-copy-btn"
-                    aria-label="Copy email"
+                    aria-label={t('email_copy')}
                   >
-                    Copy
+                    {t('email_copy')}
                   </button>
                 )}
               </div>
@@ -208,8 +208,8 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
               <Edit3 size={22} />
               <span>
                 {changeStatus.remainingChanges <= 0
-                  ? `Change Email (Resets in ${changeStatus.cooldownDays} days)`
-                  : "Change Email Address"}
+                  ? t('email_change_cooldown_button', { days: changeStatus.cooldownDays })
+                  : t('email_change_button')}
               </span>
             </button>
 
@@ -217,8 +217,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
               <div className="email-cooldown-notice">
                 <Clock size={18} />
                 <p>
-                  You can change your email {changeStatus.cooldownDays} more day(s).
-                  This helps protect your account from unauthorized changes.
+                  {t('email_cooldown_desc', { days: changeStatus.cooldownDays })}
                 </p>
               </div>
             )}
@@ -253,7 +252,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
             className="email-footer-btn"
           >
             <Edit3 size={20} />
-            <span>Change Email Address</span>
+          <span>{t('email_change_button')}</span>
           </button>
         </footer>
       </div>
@@ -266,7 +265,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
         >
           <div className="email-modal">
             <div className="email-modal-header">
-              <h2>Change Email Address</h2>
+              <h2>{t('email_change_button')}</h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
@@ -279,12 +278,12 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
 
             <div className="email-modal-body">
               <p className="email-modal-description">
-                Enter your new email address below. You can change your email up to 3 times per week.
+                {t('email_modal_desc')}
               </p>
 
               <div className="email-modal-form">
                 <label htmlFor="new-email" className="email-modal-label">
-                  New Email Address
+                  {t('email_new_address')}
                 </label>
                 <input
                   id="new-email"
@@ -294,7 +293,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
                     setNewEmail(e.target.value);
                     setEmailError("");
                   }}
-                  placeholder="your@email.com"
+                  placeholder={t('email_placeholder')}
                   className="email-modal-input"
                   autoFocus
                 />
@@ -307,8 +306,8 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
                   <CheckCircle size={16} />
                   <span>
                     {changeStatus.remainingChanges > 0
-                      ? `You have ${changeStatus.remainingChanges} change(s) remaining this week`
-                      : "No changes remaining this week"}
+                      ? t('email_changes_remaining_count', { remaining: changeStatus.remainingChanges })
+                      : t('email_no_changes_remaining')}
                   </span>
                 </div>
               </div>
@@ -319,7 +318,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
                   onClick={() => setShowModal(false)}
                   className="email-modal-cancel"
                 >
-                  Cancel
+                  {t('common_cancel')}
                 </button>
                 <button
                   type="button"
@@ -327,7 +326,7 @@ export default function Email({ onNavigate, onBack, email, setEmail }) {
                   disabled={isSubmitting}
                   className="email-modal-submit"
                 >
-                  {isSubmitting ? "Updating..." : "Update Email"}
+                  {isSubmitting ? t('common_updating') : t('email_update_button')}
                 </button>
               </div>
             </div>

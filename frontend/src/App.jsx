@@ -300,15 +300,9 @@ function App() {
     let inactivityTimer;
 
     const handleLogout = () => {
-      session.remove("token");
-      session.remove("businessName");
-      session.remove("email");
-      session.remove("hasPin");
-      session.remove("profilePicture");
-      session.remove("location");
-      session.remove("businessType");
+      session.clearSession();
       // Redirect to login if they time out
-      window.location.href = "/login";
+      window.location.replace("/login");
     };
 
     const resetTimer = () => {

@@ -24,6 +24,7 @@ import {
 } from "@/features/ledger/service";
 import TransactionWindowNotice from "../../ledger/components/transactions/TransactionWindowNotice";
 import { setupPin, verifyPin, checkHasPin } from "@/features/auth/service";
+import { useLanguage } from "../../../i18n/useLanguage.js";
 
 const CATEGORIES = [
   { id: "INVENTORY_RESTOCK", label: "Supplier Purchase / Goods", type: "Expense" },
@@ -43,6 +44,7 @@ export default function PaymentModal({
   businessName = "My Shop",
   onPaymentSuccess,
 }) {
+  const { t } = useLanguage();
   const isDesktop = useIsDesktop(768);
 
   // Step 1: Details, Step 2: PIN Authorization / Setup, Step 3: Receipt
@@ -430,24 +432,24 @@ Status: COMPLETED / VERIFIED`;
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: isDesktop ? 18 : 16, fontWeight: 800, letterSpacing: "-0.2px" }}>
-                {step === 1 && "Make Payment / Transfer"}
+                {step === 1 && t("payment_title", "Make Payment / Transfer")}
                 {step === 2 &&
                   (pinMode === "create"
                     ? "Set Up Trade PIN (Step 1 of 2)"
                     : pinMode === "confirm"
                     ? "Confirm Trade PIN (Step 2 of 2)"
                     : "Authorize Payment")}
-                {step === 3 && "Payment Receipt"}
+                {step === 3 && t("payment_receipt", "Payment Receipt")}
               </h3>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#a7f3d0", fontWeight: 500 }}>
-                {step === 1 && "Transfer to another Stockpile trader"}
+                {step === 1 && t("payment_subtitle", "Transfer to another Stockpile trader")}
                 {step === 2 &&
                   (pinMode === "create"
                     ? "Create your 4-digit security PIN for shop transactions"
                     : pinMode === "confirm"
                     ? "Re-enter the 4 digits to confirm and activate"
                     : "Enter your 4-digit Trade PIN to authorize debit")}
-                {step === 3 && "Transaction confirmed & recorded in ledger"}
+                {step === 3 && t("payment_recorded", "Transaction confirmed & recorded in ledger")}
               </p>
             </div>
           </div>
@@ -493,7 +495,7 @@ Status: COMPLETED / VERIFIED`;
                   {/* Recipient Type */}
                   <div>
                     <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                      Payout Destination
+                      {t("payment_destination", "Payout Destination")}
                     </label>
                     <div
                       style={{
@@ -519,11 +521,11 @@ Status: COMPLETED / VERIFIED`;
                         }}
                       >
                         <Phone size={15} />
-                        <span style={{ fontWeight: 700, fontSize: 12.5 }}>Stockpile Trader Tag</span>
+                        <span style={{ fontWeight: 700, fontSize: 12.5 }}>{t("payment_trader_tag", "Stockpile Trader Tag")}</span>
                       </div>
                     </div>
                     <p style={{ fontSize: 11, color: "#64748b", marginTop: 6 }}>
-                      Transfer directly to another Stockpile user's account
+                      {t("payment_transfer_help", "Transfer directly to another Stockpile user's account")}
                     </p>
                   </div>
 
@@ -531,7 +533,7 @@ Status: COMPLETED / VERIFIED`;
                   <div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                          Stockpile Merchant / Trader Tag
+                          {t("payment_merchant_tag", "Stockpile Merchant / Trader Tag")}
                         </label>
                         {isSearchingMerchant && (
                           <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>Searching...</span>
@@ -539,7 +541,7 @@ Status: COMPLETED / VERIFIED`;
                       </div>
                       <input
                         type="text"
-                        placeholder="e.g. musa@store.com, @musa, or Alhaji Musa"
+                        placeholder={t("payment_recipient_placeholder", "e.g. musa@store.com, @musa, or Alhaji Musa")}
                         value={phoneOrTag}
                         onChange={handleRecipientChange}
                         style={{
@@ -648,11 +650,11 @@ Status: COMPLETED / VERIFIED`;
                   {/* Narration */}
                   <div>
                     <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                      Payment Note / Invoice Ref (Optional)
+                      {t("payment_note_label", "Payment Note / Invoice Ref (Optional)")}
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. supplier payment for goods"
+                      placeholder={t("payment_note_placeholder", "e.g. supplier payment for goods")}
                       value={narration}
                       onChange={(e) => setNarration(e.target.value)}
                       style={{
@@ -760,7 +762,7 @@ Status: COMPLETED / VERIFIED`;
                   {/* Category Selection */}
                   <div>
                     <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
-                      Expense Ledger Category
+                      {t("payment_category", "Expense Ledger Category")}
                     </label>
                     <select
                       value={category}
@@ -801,11 +803,11 @@ Status: COMPLETED / VERIFIED`;
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "#64748b" }}>Transfer Rail Fee:</span>
+                      <span style={{ color: "#64748b" }}>{t("payment_fee", "Transfer Rail Fee:")}</span>
                       <span style={{ color: "#10b981", fontWeight: 700 }}>₦0.00 (Free)</span>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ color: "#64748b" }}>Available Cash After Debit:</span>
+                      <span style={{ color: "#64748b" }}>{t("payment_available_after", "Available Cash After Debit:")}</span>
                       <strong style={{ color: isBalanceExceeded ? "#ef4444" : "#0f172a" }}>
                         ₦{balanceAfterDebit.toLocaleString()}
                       </strong>
@@ -833,7 +835,7 @@ Status: COMPLETED / VERIFIED`;
                       boxShadow: numAmount > 0 ? "0 4px 14px rgba(6, 78, 59, 0.25)" : "none",
                     }}
                   >
-                    <span>Proceed to Authorization</span>
+                    <span>{t("payment_proceed", "Proceed to Authorization")}</span>
                     <ArrowRight size={17} />
                   </button>
                 </div>
@@ -1210,10 +1212,10 @@ Status: COMPLETED / VERIFIED`;
                   <CheckCircle2 size={32} color="#10b981" />
                 </div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: "#064e3b" }}>
-                  Payment Verified & Sent!
+                  {t("payment_success_title", "Payment Verified & Sent!")}
                 </div>
                 <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                  Debited from your live Stockpile shop cash ledger
+                  {t("payment_success_desc", "Debited from your live Stockpile shop cash ledger")}
                 </div>
               </div>
 
@@ -1239,36 +1241,36 @@ Status: COMPLETED / VERIFIED`;
                     borderBottom: "1px solid #e2e8f0",
                   }}
                 >
-                  <span style={{ color: "#64748b", fontWeight: 700 }}>Transaction Amount</span>
+                  <span style={{ color: "#64748b", fontWeight: 700 }}>{t("payment_transaction_amount", "Transaction Amount")}</span>
                   <span style={{ fontSize: 22, fontWeight: 900, color: "#064e3b" }}>
                     ₦{receiptData.amount.toLocaleString()}.00
                   </span>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Ref Number:</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_ref_number", "Ref Number:")}</span>
                   <span style={{ fontWeight: 700, color: "#0f172a" }}>{receiptData.reference}</span>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Beneficiary:</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_beneficiary", "Beneficiary:")}</span>
                   <span style={{ fontWeight: 700, color: "#0f172a" }}>{receiptData.recipient}</span>
                 </div>
 
                                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Trader Tag:</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_trader_tag", "Trader Tag:")}</span>
                   <span style={{ fontWeight: 600, color: "#0f172a" }}>
                     {receiptData.accountNumber}
                   </span>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Purpose:</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_purpose", "Purpose:")}</span>
                   <span style={{ fontWeight: 600, color: "#0f172a" }}>{receiptData.category}</span>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#64748b" }}>Date & Time:</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_date_time", "Date & Time:")}</span>
                   <span style={{ color: "#0f172a" }}>{receiptData.timestamp}</span>
                 </div>
 
@@ -1280,8 +1282,8 @@ Status: COMPLETED / VERIFIED`;
                     borderTop: "1px solid #e2e8f0",
                   }}
                 >
-                  <span style={{ color: "#64748b" }}>Status:</span>
-                  <span style={{ color: "#10b981", fontWeight: 800 }}>COMPLETED (VERIFIED)</span>
+                  <span style={{ color: "#64748b" }}>{t("payment_status", "Status:")}</span>
+                  <span style={{ color: "#10b981", fontWeight: 800 }}>{t("payment_completed", "COMPLETED (VERIFIED)")}</span>
                 </div>
               </div>
 
@@ -1301,7 +1303,7 @@ Status: COMPLETED / VERIFIED`;
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                     <Clock3 size={15} color="#059669" />
                     <strong style={{ fontSize: 12.5, color: "#065f46" }}>
-                      Entry can be erased for the next 24 hours
+                      {t("payment_erase_window", "Entry can be erased for the next 24 hours")}
                     </strong>
                   </div>
                   <p style={{ margin: 0, fontSize: 11.5, color: "#047857", lineHeight: 1.5 }}>
@@ -1330,7 +1332,7 @@ Status: COMPLETED / VERIFIED`;
                     }}
                   >
                     <Trash2 size={13} />
-                    <span>Erase this entry</span>
+                    <span>{t("payment_erase_entry", "Erase this entry")}</span>
                   </button>
                 </div>
               )}
@@ -1347,7 +1349,7 @@ Status: COMPLETED / VERIFIED`;
                     color: "#b91c1c",
                   }}
                 >
-                  Entry erased from your ledger. Balances have been recalculated.
+                  {t("payment_entry_erased", "Entry erased from your ledger. Balances have been recalculated.")}
                 </div>
               )}
 
@@ -1373,7 +1375,7 @@ Status: COMPLETED / VERIFIED`;
                   }}
                 >
                   {copied ? <Check size={16} color="#10b981" /> : <Copy size={16} />}
-                  <span>{copied ? "Copied Receipt!" : "Copy Receipt"}</span>
+                  <span>{copied ? t("payment_receipt_copied", "Copied Receipt!") : t("payment_copy_receipt", "Copy Receipt")}</span>
                 </button>
 
                 <button
@@ -1391,7 +1393,7 @@ Status: COMPLETED / VERIFIED`;
                     cursor: "pointer",
                   }}
                 >
-                  Done
+                  {t("common_done", "Done")}
                 </button>
               </div>
             </div>

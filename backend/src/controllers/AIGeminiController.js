@@ -92,6 +92,23 @@ function makeModel(modelName) {
   );
 }
 
+function buildLocalTransactionResult(transcript, extracted) {
+  const lower = transcript.toLowerCase();
+  const isCredit = /\b(owe|owing|credit|debt|on credit|will pay|pay later|balance)\b/.test(lower);
+  const isExpense = /\b(bought|buy|purchase|purchased|spent|expense|paid for|transport|fuel)\b/.test(lower);
+  return {
+    transcript,
+    type: isCredit ? "CREDIT" : isExpense ? "Expense" : "Income",
+    amount: extracted.amount,
+    description: transcript,
+    category: "Other",
+    creditDetails: isCredit ? { customerName: "Customer", dueDate: null } : null,
+    detectedAmountRaw: extracted.raw,
+    sttProvider: "elevenlabs",
+    analysisUnavailable: false,
+  };
+}
+
 function buildAnalysisPrompt(transcript = null) {
   const transcriptBlock = transcript
     ? `\nThe audio has ALREADY been transcribed by a speech-to-text engine. Do not attempt to listen to audio; extract the transaction details from this transcript and use it verbatim for the "transcript" field:\n"""${transcript}"""\n`
@@ -390,20 +407,7 @@ const transcribeAndAnalyze = async (req, res) => {
         // Build the trade locally so a capture is never lost.
         const extracted = extractAmountFromTranscript(sttTranscript);
         if (extracted && extracted.amount > 0) {
-          const lower = sttTranscript.toLowerCase();
-          const isCredit = /\b(owe|owing|credit|debt|on credit|will pay|pay later|balance)\b/.test(lower);
-          const isExpense = /\b(bought|buy|purchase|purchased|spent|expense|paid for|transport|fuel)\b/.test(lower);
-          return {
-            transcript: sttTranscript,
-            type: isCredit ? "CREDIT" : isExpense ? "Expense" : "Income",
-            amount: extracted.amount,
-            description: sttTranscript,
-            category: "Other",
-            creditDetails: isCredit ? { customerName: "Customer", dueDate: null } : null,
-            detectedAmountRaw: extracted.raw,
-            sttProvider: "elevenlabs",
-            analysisUnavailable: false,
-          };
+          return buildLocalTransactionResult(sttTranscript, extracted);
         }
         return {
           transcript: sttTranscript,
@@ -457,11 +461,43 @@ const transcribeAndAnalyze = async (req, res) => {
 
     inFlightRequests.set(payloadHash, analysisPromise);
 
+    // Fast path: if the transcript already contains a clear amount, do not let a
+    // slow Gemini call hold the merchant on the analysis screen. Return the
+    // locally extracted trade after a short wait, and let a fast Gemini answer
+    // win the race when it is ready in time.
     let data;
-    try {
-      data = await analysisPromise;
-    } finally {
-      inFlightRequests.delete(payloadHash);
+    if (suppliedTranscript) {
+      const localExtracted = extractAmountFromTranscript(suppliedTranscript);
+      if (localExtracted && localExtracted.amount > 0) {
+        const fastFallbackMs = parseInt(process.env.GEMINI_FAST_FALLBACK_MS || "3500", 10);
+        const localResult = buildLocalTransactionResult(suppliedTranscript, localExtracted);
+        analysisPromise.catch(() => {});
+        data = await new Promise((resolve) => {
+          const timer = setTimeout(() => resolve(localResult), fastFallbackMs);
+          analysisPromise.then(
+            (result) => {
+              clearTimeout(timer);
+              resolve(result);
+            },
+            () => {
+              clearTimeout(timer);
+              resolve(localResult);
+            }
+          );
+        });
+      } else {
+        try {
+          data = await analysisPromise;
+        } finally {
+          inFlightRequests.delete(payloadHash);
+        }
+      }
+    } else {
+      try {
+        data = await analysisPromise;
+      } finally {
+        inFlightRequests.delete(payloadHash);
+      }
     }
 
     // Cache only results we can trust: a transcript produced by a real STT

@@ -8,6 +8,7 @@ import {
   History,
   Info,
 } from 'lucide-react';
+import { useLanguage } from '../../../i18n/useLanguage.js';
 import AppShell from '../../../components/ui/layout/AppShell';
 import Header from '../../ledger/components/Header';
 import NavigationBar from '../../ledger/components/NavigationBar';
@@ -28,6 +29,7 @@ export default function SavingsPlan({
   onNavigate,
   businessName = 'My Store',
 }) {
+  const { t } = useLanguage();
   const isDesktop = useIsDesktop();
   const [plan, setPlan] = useState(null);
   const [history, setHistory] = useState([]);
@@ -72,12 +74,12 @@ export default function SavingsPlan({
     setIsSubmitting(true);
     try {
       await confirmSavingsDecision('SAVE_RECOMMENDED');
-      setNotice(`✅ Recorded: You set aside ${fmt(plan.recommendation.recommendedAmount)} into your personal account/safe!`);
+      setNotice(t('savings_notice_saved', { amount: fmt(plan.recommendation.recommendedAmount) }));
       await loadAllSavingsData();
       setTimeout(() => setNotice(null), 4000);
     } catch (error) {
       console.error('Failed to save recommended amount:', error);
-      alert('Could not update status. Please try again.');
+      alert(t('savings_error_update'));
     } finally {
       setIsSubmitting(false);
     }
@@ -93,12 +95,12 @@ export default function SavingsPlan({
       await confirmSavingsDecision('SAVE_CUSTOM', val);
       setShowCustomModal(false);
       setCustomAmountInput('');
-      setNotice(`✅ Recorded: You set aside ${fmt(val)} for personal savings today!`);
+      setNotice(t('savings_notice_custom_saved', { amount: fmt(val) }));
       await loadAllSavingsData();
       setTimeout(() => setNotice(null), 4000);
     } catch (error) {
       console.error('Failed to save custom amount:', error);
-      alert('Could not record custom amount. Please try again.');
+      alert(t('savings_error_custom'));
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +110,7 @@ export default function SavingsPlan({
     setIsSubmitting(true);
     try {
       await confirmSavingsDecision('SKIP');
-      setNotice('Noted: You chose to keep all cash inside your business today.');
+      setNotice(t('savings_notice_kept'));
       await loadAllSavingsData();
       setTimeout(() => setNotice(null), 4000);
     } catch (error) {
@@ -171,8 +173,8 @@ export default function SavingsPlan({
       active="savings"
       onNavigate={onNavigate}
       businessName={businessName}
-      title="Daily Savings Suggestion"
-      subtitle="Smart daily savings advisory based on today's actual business profit"
+      title={t('savings_page_title')}
+      subtitle={t('savings_page_subtitle')}
     >
       <div style={{ maxWidth: 900, margin: '0 auto', padding: isDesktop ? '20px 24px' : '12px 16px' }}>
         
@@ -239,7 +241,7 @@ export default function SavingsPlan({
               }}
             >
               <PiggyBank size={14} />
-              {isMarkedSetAside ? 'ADVICE NOTED ✅' : theme.label}
+              {isMarkedSetAside ? t('savings_advice_noted') : t(`savings_status_${rec.status.toLowerCase()}`)}
             </span>
 
             <span style={{ fontSize: 12, fontWeight: 600, color: isMarkedSetAside ? '#a7f3d0' : '#64748b' }}>
@@ -250,7 +252,7 @@ export default function SavingsPlan({
           {/* Recommended Figure / Confirmed Saved State */}
           <div style={{ marginBottom: 12 }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: isMarkedSetAside ? '#d1fae5' : '#64748b', textTransform: 'uppercase' }}>
-              {isMarkedSetAside ? 'Amount You Took Home / Saved Privately' : 'Today\'s Suggested Savings'}
+              {isMarkedSetAside ? t('savings_amount_saved') : t('savings_suggested_today')}
             </span>
             <div
               style={{
@@ -278,10 +280,20 @@ export default function SavingsPlan({
             }}
           >
             {isMarkedSetAside
-              ? `You noted taking home ${fmt(userAction.actualSavedAmount)} today to your personal bank/safe. Your shop retains ${fmt(retainedForShop)} for restocking and daily running costs.`
+              ? t('savings_saved_desc', { amount: fmt(userAction.actualSavedAmount), retained: fmt(retainedForShop) })
               : isKeptInShop
-              ? `You chose to keep all ${fmt(financials.availableCash)} inside your shop drawer today. No money was moved to personal savings.`
-              : rec.reason}
+              ? t('savings_kept_desc', { amount: fmt(financials.availableCash) })
+              : rec.status === 'SAVE_SMALLER'
+              ? t('savings_reason_smaller', { profit: fmt(financials.netProfit), amount: fmt(rec.recommendedAmount) })
+              : rec.status === 'SAVE_TODAY'
+              ? t('savings_reason_save_today', { profit: fmt(financials.netProfit), amount: fmt(rec.recommendedAmount), cash: fmt(Math.max(0, financials.availableCash - rec.recommendedAmount)) })
+              : financials.salesRevenue <= 0
+              ? t('savings_reason_no_sales')
+              : financials.netProfit < 0
+              ? t('savings_reason_loss', { amount: fmt(financials.netProfit) })
+              : financials.availableCash <= 0
+              ? t('savings_reason_low_cash')
+              : t('savings_reason_do_not_save')}
           </p>
 
           {/* Action Buttons */}
@@ -301,7 +313,7 @@ export default function SavingsPlan({
                   cursor: 'pointer',
                 }}
               >
-                Adjust Noted Amount
+                {t('savings_adjust_amount')}
               </button>
             ) : rec.status !== 'DO_NOT_SAVE' ? (
               <>
@@ -326,7 +338,7 @@ export default function SavingsPlan({
                   }}
                 >
                   <CheckCircle2 size={18} />
-                  <span>I Set Aside {fmt(rec.recommendedAmount)}</span>
+                  <span>{t('savings_set_aside_amount', { amount: fmt(rec.recommendedAmount) })}</span>
                 </button>
 
                 <button
@@ -343,7 +355,7 @@ export default function SavingsPlan({
                     cursor: 'pointer',
                   }}
                 >
-                  I Set Aside Different Amount
+                  {t('savings_custom_amount')}
                 </button>
 
                 <button
@@ -360,7 +372,7 @@ export default function SavingsPlan({
                     textDecoration: 'underline',
                   }}
                 >
-                  Keep All in Business
+                  {t('savings_keep_business')}
                 </button>
               </>
             ) : (
@@ -376,7 +388,7 @@ export default function SavingsPlan({
                   }}
                 >
                   <AlertCircle size={16} />
-                  No savings suggested today. Protect your shop capital.
+                  {t('savings_none_today')}
                 </span>
                 <button
                   type="button"
@@ -392,7 +404,7 @@ export default function SavingsPlan({
                     cursor: 'pointer',
                   }}
                 >
-                  Record Custom Savings
+                  {t('savings_record_custom')}
                 </button>
               </div>
             )}
@@ -419,13 +431,13 @@ export default function SavingsPlan({
             }}
           >
             <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Suggested To Save
+              {t('savings_suggested_to_save')}
             </span>
             <div style={{ fontSize: 24, fontWeight: 900, color: '#15803d', marginTop: 4 }}>
               {fmt(isMarkedSetAside ? userAction.actualSavedAmount : rec.recommendedAmount)}
             </div>
             <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'block' }}>
-              From today's realized profit
+              {t('savings_from_profit')}
             </span>
           </div>
 
@@ -440,13 +452,13 @@ export default function SavingsPlan({
             }}
           >
             <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Keep For Shop Restock
+              {t('savings_keep_restock')}
             </span>
             <div style={{ fontSize: 24, fontWeight: 900, color: '#0369a1', marginTop: 4 }}>
               {fmt(retainedForShop)}
             </div>
             <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'block' }}>
-              Working capital in your shop
+              {t('savings_working_capital')}
             </span>
           </div>
 
@@ -462,7 +474,7 @@ export default function SavingsPlan({
             }}
           >
             <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Today's Net Profit
+              {t('savings_net_profit')}
             </span>
             <div
               style={{
@@ -475,7 +487,7 @@ export default function SavingsPlan({
               {financials.netProfit >= 0 ? '+' : '-'}{fmt(financials.netProfit)}
             </div>
             <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'block' }}>
-              After goods cost & shop bills
+              {t('savings_after_costs')}
             </span>
           </div>
         </div>
@@ -491,12 +503,12 @@ export default function SavingsPlan({
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: 12 }}>
-            Today's Financial Reality
+            {t('savings_financial_reality')}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
             <div>
               <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-                Sales Revenue
+                {t('savings_sales_revenue')}
               </span>
               <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d', marginTop: 2 }}>
                 +{fmt(financials.salesRevenue)}
@@ -505,7 +517,7 @@ export default function SavingsPlan({
 
             <div>
               <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-                Net Profit
+                {t('savings_net_profit')}
               </span>
               <div
                 style={{
@@ -521,7 +533,7 @@ export default function SavingsPlan({
 
             <div>
               <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
-                Cash In Hand
+                {t('savings_cash_in_hand')}
               </span>
               <div style={{ fontSize: 16, fontWeight: 800, color: '#0369a1', marginTop: 2 }}>
                 {fmt(financials.availableCash)}
@@ -544,15 +556,15 @@ export default function SavingsPlan({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <History size={18} color="#15803d" />
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
-                Savings Suggestion History
+                {t('savings_history_title')}
               </h3>
             </div>
-            <span style={{ fontSize: 11, color: '#64748b' }}>Past daily recommendations</span>
+            <span style={{ fontSize: 11, color: '#64748b' }}>{t('savings_history_subtitle')}</span>
           </div>
 
           {history.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '30px 10px', color: '#94a3b8', fontSize: 13 }}>
-              No previous suggestions logged yet. Track your trades daily to view past advisory history!
+              {t('savings_history_empty')}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -586,7 +598,7 @@ export default function SavingsPlan({
                         })}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                        Profit: {fmt(itemSnap.netProfit || 0)} • Suggested: {fmt(itemRec.recommendedAmount || 0)}
+                        {t('savings_history_row', { profit: fmt(itemSnap.netProfit || 0), amount: fmt(itemRec.recommendedAmount || 0) })}
                       </div>
                     </div>
 
@@ -598,7 +610,7 @@ export default function SavingsPlan({
                           color: wasSaved ? '#15803d' : '#64748b',
                         }}
                       >
-                        {wasSaved ? `Set Aside: ${fmt(savedAmt)}` : wasSkipped ? 'Kept in Shop' : 'Suggested'}
+                        {wasSaved ? t('savings_history_set_aside', { amount: fmt(savedAmt) }) : wasSkipped ? t('savings_history_kept') : t('savings_history_suggested')}
                       </div>
                       <span
                         style={{
@@ -613,7 +625,7 @@ export default function SavingsPlan({
                           display: 'inline-block',
                         }}
                       >
-                        {wasSaved ? 'SET ASIDE' : wasSkipped ? 'KEPT IN SHOP' : 'ADVISED'}
+                        {wasSaved ? t('savings_status_set_aside') : wasSkipped ? t('savings_status_kept') : t('savings_status_advised')}
                       </span>
                     </div>
                   </div>
@@ -638,7 +650,7 @@ export default function SavingsPlan({
         >
           <Info size={18} color="#0369a1" style={{ flexShrink: 0, marginTop: 2 }} />
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: '#475569' }}>
-            <strong>Stockpile Co-Pilot Notice:</strong> Stockpile is your intelligent shop manager, not a bank. We analyze your actual profit and cash flow to recommend safe daily savings amounts so your business never runs out of capital. Your physical money remains in your own cash drawer or commercial bank account.
+            <strong>{t('savings_notice_title')}</strong> {t('savings_notice_body')}
           </p>
         </div>
       </div>
@@ -669,7 +681,7 @@ export default function SavingsPlan({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0f172a' }}>
-                Record Amount Set Aside
+                {t('savings_modal_title')}
               </h3>
               <button
                 type="button"
@@ -681,14 +693,14 @@ export default function SavingsPlan({
             </div>
 
             <p style={{ fontSize: 12.5, color: '#64748b', margin: '0 0 16px 0' }}>
-              How much did you physically set aside for personal savings today?
+              {t('savings_modal_desc')}
             </p>
 
             <form onSubmit={handleSaveCustom}>
               <div style={{ marginBottom: 16 }}>
                 <input
                   type="number"
-                  placeholder="e.g. 5000"
+                  placeholder={t('savings_amount_placeholder')}
                   value={customAmountInput}
                   onChange={(e) => setCustomAmountInput(e.target.value)}
                   autoFocus
@@ -720,7 +732,7 @@ export default function SavingsPlan({
                     color: '#475569',
                   }}
                 >
-                  Cancel
+                  {t('common_cancel')}
                 </button>
                 <button
                   type="submit"
@@ -736,7 +748,7 @@ export default function SavingsPlan({
                     color: '#ffffff',
                   }}
                 >
-                  Record Amount
+                  {t('savings_record_amount')}
                 </button>
               </div>
             </form>

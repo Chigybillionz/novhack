@@ -71,7 +71,7 @@ export default function DailyInvoiceNotificationBanner({
                   textTransform: 'uppercase',
                 }}
               >
-                {(moneyIn === 0 && moneyOut === 0) ? 'STARTING SLIP' : isProfit ? 'PROFIT TODAY 🎉' : 'OUTFLOW TODAY'}
+                {(moneyIn === 0 && moneyOut === 0) ? t('invoice_starting_slip', 'STARTING SLIP') : isProfit ? t('invoice_profit_today', 'PROFIT TODAY 🎉') : t('invoice_outflow_today', 'OUTFLOW TODAY')}
               </span>
             </div>
 
@@ -86,7 +86,7 @@ export default function DailyInvoiceNotificationBanner({
               }}
             >
               {(moneyIn === 0 && moneyOut === 0) ? (
-                <span>No trades recorded today • Slip updates live as you record sales</span>
+                <span>{t('invoice_no_trades', 'No trades recorded today • Slip updates live as you record sales')}</span>
               ) : (
                 <>
                   In: <strong style={{ color: '#16a34a' }}>+{fmtCurrency(moneyIn)}</strong> • Out:{' '}
@@ -117,7 +117,7 @@ export default function DailyInvoiceNotificationBanner({
               gap: 4,
             }}
           >
-            <span>View Slip</span>
+            <span>{t('invoice_view_slip', 'View Slip')}</span>
             <ArrowRight size={12} />
           </button>
 

@@ -82,17 +82,11 @@ export default function Logout({ onNavigate, onBack }) {
                 <button
                   className="logout-confirm"
                   type="button"
-                  onClick={async () => {
+                  disabled={isLoggingOut}
+                  onClick={() => {
                     setIsLoggingOut(true);
-                    await new Promise((resolve) => setTimeout(resolve, 2000));
-                    session.remove("token");
-                    session.remove("businessName");
-                    session.remove("email");
-                    session.remove("location");
-                    session.remove("businessType");
-                    session.remove("profilePicture");
-                    session.remove("category");
-                    window.location.href = "/";
+                    session.clearSession();
+                    window.location.replace("/login");
                   }}
                 >
                   {isLoggingOut ? t("common_loading", "Logging out...") : t("logout_btn", "Yes, Log Out")}

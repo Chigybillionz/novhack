@@ -5,7 +5,10 @@ const { handleSignup, handleLogin, setupPin, verifyPin, checkHasPin, uploadProfi
 const { protect } = require('../middleware/authMiddleware');
 const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  // Keep strict limits in production. Give local development and tests enough
+  // headroom so repeated login/signup checks do not lock the developer out.
+  limit: process.env.NODE_ENV === 'production' ? 5 : 1000,
+  skip: () => process.env.NODE_ENV === 'test',
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {

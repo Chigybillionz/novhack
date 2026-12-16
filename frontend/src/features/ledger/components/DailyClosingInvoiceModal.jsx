@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Sparkles
 } from 'lucide-react';
+import { useLanguage } from '../../../i18n/useLanguage.js';
 
 export default function DailyClosingInvoiceModal({
   isOpen,
@@ -21,6 +22,7 @@ export default function DailyClosingInvoiceModal({
   financialSummary = {},
   transactionsList = [],
 }) {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   const today = new Date();
@@ -145,7 +147,7 @@ Tracked securely on Stockpile`;
             />
             <div>
               <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: 0.5 }}>
-                DAILY CLOSING INVOICE
+                {t('invoice_daily_title', 'DAILY CLOSING INVOICE')}
               </div>
               <div style={{ fontSize: 10, color: '#a7f3d0' }}>{invoiceNo}</div>
             </div>
@@ -194,7 +196,7 @@ Tracked securely on Stockpile`;
                 letterSpacing: 1,
               }}
             >
-              Official Day-End Financial Summary
+              {t('invoice_official_summary', 'Official Day-End Financial Summary')}
             </div>
           </div>
 
@@ -225,7 +227,7 @@ Tracked securely on Stockpile`;
                   <ArrowDownLeft size={13} strokeWidth={3} />
                 </div>
                 <span style={{ fontSize: 12, fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
-                  1. Amount That Came In
+                  {t('invoice_money_in_title', '1. Amount That Came In')}
                 </span>
               </div>
               <span style={{ fontSize: 16, fontWeight: 900, color: '#15803d' }}>
@@ -234,7 +236,7 @@ Tracked securely on Stockpile`;
             </div>
 
             <p style={{ margin: 0, fontSize: 11, color: '#166534', fontWeight: 500 }}>
-              Summary of all sales revenue, customer transfers, and debt collections recorded today.
+              {t('invoice_money_in_desc', 'Summary of all sales revenue, customer transfers, and debt collections recorded today.')}
             </p>
 
             {incomeTxs.length > 0 && (
@@ -250,7 +252,7 @@ Tracked securely on Stockpile`;
                       padding: '2px 0',
                     }}
                   >
-                    <span>{tx.title || 'Sale'}</span>
+                    <span>{tx.title || t('invoice_sale', 'Sale')}</span>
                     <span style={{ fontWeight: 700, color: '#15803d' }}>{tx.amount}</span>
                   </div>
                 ))}
@@ -290,7 +292,7 @@ Tracked securely on Stockpile`;
                   <ArrowUpRight size={13} strokeWidth={3} />
                 </div>
                 <span style={{ fontSize: 12, fontWeight: 800, color: '#9f1239', textTransform: 'uppercase' }}>
-                  2. Amount That Went Out
+                  {t('invoice_money_out_title', '2. Amount That Went Out')}
                 </span>
               </div>
               <span style={{ fontSize: 16, fontWeight: 900, color: '#be123c' }}>
@@ -299,7 +301,7 @@ Tracked securely on Stockpile`;
             </div>
 
             <p style={{ margin: 0, fontSize: 11, color: '#9f1239', fontWeight: 500 }}>
-              Summary of supplier purchases, transportation, feeding, and shop operating expenses.
+              {t('invoice_money_out_desc', 'Summary of supplier purchases, transportation, feeding, and shop operating expenses.')}
             </p>
 
             {expenseTxs.length > 0 && (
@@ -315,7 +317,7 @@ Tracked securely on Stockpile`;
                       padding: '2px 0',
                     }}
                   >
-                    <span>{tx.title || 'Expense'}</span>
+                    <span>{tx.title || t('invoice_expense', 'Expense')}</span>
                     <span style={{ fontWeight: 700, color: '#be123c' }}>{tx.amount}</span>
                   </div>
                 ))}
@@ -352,7 +354,7 @@ Tracked securely on Stockpile`;
                   color: isProfit ? '#a7f3d0' : '#fecaca',
                 }}
               >
-                Today's Final Conclusion
+                {t('invoice_final_conclusion', "Today's Final Conclusion")}
               </span>
             </div>
 
@@ -399,16 +401,16 @@ Tracked securely on Stockpile`;
             }}
           >
             <div style={{ fontSize: 11, fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: 8 }}>
-              Cash Flow vs Profit Comparison
+              {t('invoice_cash_comparison', 'Cash Flow vs Profit Comparison')}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-              <span style={{ color: '#64748b' }}>Actual Net Profit:</span>
+              <span style={{ color: '#64748b' }}>{t('invoice_actual_profit', 'Actual Net Profit:')}</span>
               <span style={{ fontWeight: 800, color: isProfit ? '#15803d' : '#b91c1c' }}>
                 {isProfit ? '+' : '-'}{fmtCurrency(effectiveProfit)}
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-              <span style={{ color: '#64748b' }}>Net Cash in Drawer (Flow):</span>
+              <span style={{ color: '#64748b' }}>{t('invoice_cash_drawer', 'Net Cash in Drawer (Flow):')}</span>
               <span style={{ fontWeight: 800, color: effectiveCashFlow >= 0 ? '#15803d' : '#b91c1c' }}>
                 {effectiveCashFlow >= 0 ? '+' : '-'}{fmtCurrency(effectiveCashFlow)}
               </span>
@@ -476,7 +478,7 @@ Tracked securely on Stockpile`;
               boxShadow: '0 2px 6px rgba(37, 211, 102, 0.3)',
             }}
           >
-            <Share2 size={16} /> Share on WhatsApp
+            <Share2 size={16} /> {t('invoice_share_whatsapp', 'Share on WhatsApp')}
           </button>
 
           <button
@@ -496,7 +498,7 @@ Tracked securely on Stockpile`;
               gap: 6,
             }}
           >
-            <Printer size={16} /> Print
+            <Printer size={16} /> {t('invoice_print', 'Print')}
           </button>
         </div>
       </div>
